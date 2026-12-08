@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d30">
+<meta name="color-scheme" content="light">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="이슬람 퀴즈">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<title>Pilgrim's Road · 순례길 러너</title>
+<style>
+  :root{
+    --bg-deep:#0a2f26; --green:#145c45; --green-dark:#0b3d30; --green-soft:#e6f2ec;
+    --gold:#c6a04a; --gold-bright:#e4c878; --gold-deep:#8f6f28;
+    --cream:#fffaf0; --card:#fffcf6; --text:#142823; --muted:#5a6d66;
+    --line:rgba(198,160,74,.4); --wrong:#9a2f2f; --wrong-bg:#f8e8e6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg-deep);overflow:hidden;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Noto Sans",system-ui,sans-serif;color:var(--text)}
+  .shell{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .frame{position:relative;overflow:hidden;background:#000;touch-action:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;
+    background:rgba(10,47,38,.5);z-index:10}
+  [hidden]{display:none !important}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;
+    width:100%;max-width:336px;max-height:100%;overflow:auto;text-align:center;
+    box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  .ctlrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .lang{display:flex;background:var(--cream);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .lang button,.chip{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;
+    font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;min-height:32px}
+  .lang button[aria-pressed="true"]{background:var(--green-dark);color:var(--gold-bright)}
+  .chip{background:var(--cream);border:1px solid var(--line)}
+  .chip[aria-pressed="true"]{background:var(--green-dark);color:var(--gold-bright)}
+  .bism{font-family:"Noto Naskh Arabic","Amiri","Geeza Pro","Traditional Arabic",serif;color:#5a3e10;
+    font-size:19px;direction:rtl;line-height:1.5}
+  h1{font-size:25px;color:var(--green-dark);line-height:1.2;margin:2px 0 4px}
+  h2{font-size:21px;color:var(--green-dark);line-height:1.25;margin:2px 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.5;margin-bottom:8px}
+  ul.how{list-style:none;text-align:left;margin:8px 0 10px;display:flex;flex-direction:column;gap:6px}
+  ul.how li{font-size:13px;line-height:1.45;padding-left:22px;position:relative;color:var(--text)}
+  ul.how li::before{content:"";position:absolute;left:3px;top:6px;width:9px;height:9px;background:var(--gold);
+    transform:rotate(45deg);border-radius:2px}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:14px;padding:13px 16px;
+    min-height:50px;width:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;
+    margin-top:8px;transition:transform .12s ease}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(180deg,#1a6b52,var(--green-dark));color:#fff8e8;
+    border:1px solid rgba(228,200,120,.4);box-shadow:0 8px 16px rgba(11,61,48,.25)}
+  .btn.gold{background:linear-gradient(180deg,#e4c878,#c6a04a);color:var(--green-dark);border:1px solid #8f6f28}
+  .btn.ghost{background:var(--cream);color:var(--green-dark);border:1px solid var(--line)}
+  .note{font-size:11px;color:var(--muted);line-height:1.45;margin-top:10px}
+  .best{display:inline-block;font-size:12px;font-weight:700;color:var(--gold-deep);background:#f4e8c6;
+    border-radius:999px;padding:4px 10px;margin:4px 0}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 4px}
+  .stats div{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:8px 6px}
+  .stats b{display:block;font-size:20px;color:var(--green-dark)}
+  .stats span{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:2px}
+  .newbest{color:var(--gold-deep);font-weight:800;font-size:13px;margin-top:4px}
+  .cp{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--gold-deep);background:#f4e8c6;border-radius:999px;padding:3px 9px;margin-bottom:8px}
+  .qtext{font-size:16.5px;line-height:1.42;color:var(--green-dark);text-align:left;margin-bottom:10px}
+  .choices{display:flex;flex-direction:column;gap:8px}
+  .choice{appearance:none;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.35;
+    background:var(--cream);color:var(--text);border:1.5px solid rgba(20,40,35,.12);border-radius:13px;
+    padding:10px 10px;min-height:46px;cursor:pointer;display:flex;gap:9px;align-items:flex-start}
+  .choice .k{flex-shrink:0;width:24px;height:24px;border-radius:7px;background:var(--green-soft);
+    color:var(--green-dark);font-size:12px;font-weight:800;display:grid;place-items:center}
+  .choice[disabled]{cursor:default}
+  .choice.correct{background:var(--green-soft);border-color:var(--green)}
+  .choice.correct .k{background:var(--green);color:#fff8e8}
+  .choice.wrong{background:var(--wrong-bg);border-color:var(--wrong)}
+  .choice.wrong .k{background:var(--wrong);color:#fff}
+  .choice.dim{opacity:.55}
+  .fb{margin-top:10px;text-align:left;border-top:1px dashed var(--line);padding-top:10px}
+  .fb[hidden]{display:none}
+  .verdict{font-weight:800;font-size:15px}
+  .verdict.ok{color:var(--green)} .verdict.no{color:var(--wrong)}
+  .reward{font-size:13px;color:var(--gold-deep);font-weight:700;margin:3px 0 6px}
+  .quote{font-size:12.5px;line-height:1.5;border-left:3px solid var(--gold);padding-left:9px;margin:6px 0 8px}
+  .links{display:flex;gap:10px;flex-wrap:wrap}
+  .links a{color:var(--green-dark);font-size:12.5px;font-weight:700;text-decoration:none;
+    border-bottom:1px solid var(--gold)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame">
+    <canvas id="cv" aria-label="Pilgrim jump runner game"></canvas>
+
+    <section class="ov" id="ovStart">
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <p class="bism">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+        <h1 data-i18n="title">순례길 러너</h1>
+        <p class="sub" data-i18n="subtitle">사막길을 지나 도시를 거쳐 메카 가까이까지 걸어가는 여정이에요.</p>
+        <ul class="how">
+          <li data-i18n="how1">화면을 탭하거나 스페이스를 눌러 점프해요. 공중에서 한 번 더 누르면 2단 점프!</li>
+          <li data-i18n="how2">대추야자와 물병을 모으고, 바위·선인장·모래 구덩이는 피해요.</li>
+          <li data-i18n="how3">체크포인트 퀴즈를 맞히면 방패나 생명을 얻어요. 틀려도 벌점은 없어요.</li>
+        </ul>
+        <div class="best" id="bestChip" hidden></div>
+        <button type="button" class="btn primary" id="btnStart" data-i18n="start">출발하기</button>
+        <a class="btn ghost" href="../index.html" data-i18n="toQuiz">퀴즈로 돌아가기</a>
+        <p class="note" data-i18n="note">게임일 뿐, 핫지·움라 의식을 알려 주는 자료가 아닙니다. 퀴즈 문항은 quran.com · sunnah.com으로 확인한 초안입니다.</p>
+      </div>
+    </section>
+
+    <section class="ov" id="ovQuiz" hidden>
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <div class="cp" id="cpTitle"></div>
+        <h2 class="qtext" id="qText"></h2>
+        <div class="choices" id="qChoices"></div>
+        <div class="fb" id="qFb" hidden>
+          <p class="verdict" id="qVerdict"></p>
+          <p class="reward" id="qReward"></p>
+          <p class="quote" id="qQuote"></p>
+          <div class="links" id="qLinks"></div>
+        </div>
+        <button type="button" class="btn primary" id="qNext" hidden data-i18n="cont">계속 가기</button>
+      </div>
+    </section>
+
+    <section class="ov" id="ovEnd" hidden>
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <h2 data-i18n="endTitle">여정을 마쳤어요</h2>
+        <p class="sub" data-i18n="endBlurb">차분하게 도착했어요. 잠시 숨을 고르고 가세요.</p>
+        <div class="stats">
+          <div><b id="eScore">0</b><span data-i18n="statScore">점수</span></div>
+          <div><b id="eDist">0</b><span data-i18n="statDist">거리(m)</span></div>
+          <div><b id="eQuiz">0/0</b><span data-i18n="statQuiz">퀴즈 정답</span></div>
+          <div><b id="eBest">0</b><span data-i18n="statBest">최고 점수</span></div>
+        </div>
+        <p class="newbest" id="eNew" hidden data-i18n="newBest">새 최고 기록!</p>
+        <button type="button" class="btn primary" id="btnReplay" data-i18n="replay">다시 걷기</button>
+        <a class="btn ghost" href="../index.html" data-i18n="toQuiz">퀴즈로 돌아가기</a>
+      </div>
+    </section>
+
+    <section class="ov" id="ovRest" hidden>
+      <div class="card">
+        <div class="ctlrow">
+          <div class="lang"><button type="button" data-lang="ko">한글</button><button type="button" data-lang="en">EN</button></div>
+          <button type="button" class="chip" data-act="sfx">SFX</button>
+        </div>
+        <h2 data-i18n="restTitle">잠깐 쉬어 가요</h2>
+        <p class="sub" data-i18n="restBlurb">생명을 다 썼어요. 숨을 고르고 다시 출발해 봐요. 벌점은 없어요.</p>
+        <div class="stats">
+          <div><b id="rScore">0</b><span data-i18n="statScore">점수</span></div>
+          <div><b id="rDist">0</b><span data-i18n="statDist">거리(m)</span></div>
+        </div>
+        <button type="button" class="btn primary" id="btnAgain" data-i18n="again">다시 출발</button>
+        <a class="btn ghost" href="../index.html" data-i18n="toQuiz">퀴즈로 돌아가기</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+    const QUESTIONS = [
+      {
+        id: 1, level: "beginner", answer: 2,
+        q: { ko: "히라 동굴에서 예언자 무함마드 ﷺ께 내린 첫 쿠란 계시의 시작 단어는 무엇이었나요?", en: "The first Qur’anic words revealed to Prophet Muhammad ﷺ in the cave of Hira began with which command?" },
+        choices: {
+          ko: ["기도하라", "쓰라", "읽어라 / 낭송하라 (Iqra)", "단식하라"],
+          en: ["Pray", "Write", "Read / Recite (Iqra)", "Fast"]
+        },
+        sourceName: { ko: "사히흐 알-부카리 3 · 쿠란 96:1", en: "Sahih al-Bukhari 3 · Qur’an 96:1" },
+        quote: "Read, O Prophet, in the Name of your Lord Who created—",
+        links: [
+          { label: "sunnah.com/bukhari:3", href: "https://sunnah.com/bukhari:3" },
+          { label: "quran.com/96/1", href: "https://quran.com/96/1" }
+        ]
+      },
+      {
+        id: 2, level: "beginner", answer: 1,
+        q: { ko: "쿠란은 어느 달에 내려졌다고 하나요?", en: "In which month does the Qur’an say it was revealed?" },
+        choices: {
+          ko: ["무하람", "라마단", "둘 히자", "샤왈"],
+          en: ["Muharram", "Ramadan", "Dhul-Hijjah", "Shawwal"]
+        },
+        sourceName: { ko: "쿠란 2:185", en: "Qur’an 2:185" },
+        quote: "Ramadan is the month in which the Quran was revealed as a guide for humanity…",
+        links: [{ label: "quran.com/2/185", href: "https://quran.com/2/185" }]
+      },
+      {
+        id: 3, level: "beginner", answer: 2,
+        q: { ko: "쿠란에 따르면 라이라툴 카드르(권능의 밤)는 몇 달보다 더 나은가요?", en: "According to the Qur’an, Laylat al-Qadr (the Night of Decree / Night of Glory) is better than how many months?" },
+        choices: {
+          ko: ["10개월", "100개월", "1,000개월", "10,000개월"],
+          en: ["10 months", "100 months", "1,000 months", "10,000 months"]
+        },
+        sourceName: { ko: "쿠란 97:3", en: "Qur’an 97:3" },
+        quote: "The Night of Glory is better than a thousand months.",
+        links: [{ label: "quran.com/97/3", href: "https://quran.com/97/3" }]
+      },
+      {
+        id: 4, level: "beginner", answer: 2,
+        q: { ko: "이븐 우마르가 전한 사히흐 알-부카리 하디스에서, 예언자 ﷺ께서는 이슬람이 몇 가지 위에 세워졌다고 하셨나요?", en: "In the hadith of Ibn Umar in Sahih al-Bukhari, the Prophet ﷺ said Islam is built on how many pillars?" },
+        choices: { ko: ["3", "4", "5", "7"], en: ["3", "4", "5", "7"] },
+        sourceName: { ko: "사히흐 알-부카리 8", en: "Sahih al-Bukhari 8" },
+        quote: "Islam is based on (the following) five (principles): testimony of faith, prayer, zakat, Hajj, and fasting in Ramadan.",
+        links: [{ label: "sunnah.com/bukhari:8", href: "https://sunnah.com/bukhari:8" }]
+      },
+      {
+        id: 5, level: "beginner", answer: 2,
+        q: { ko: "수라 알-이클라스(112:1)에서 알라께서는 당신 자신을 어떻게 말씀하시나요?", en: "In Surah Al-Ikhlas (112:1), Allah tells the Prophet ﷺ to say that He is:" },
+        choices: {
+          ko: ["셋이다", "아들이 필요하다", "한 분이시다 (Ahad)", "피조물과 같다"],
+          en: ["Three", "In need of a son", "One (Ahad)", "Like His creation"]
+        },
+        sourceName: { ko: "쿠란 112:1", en: "Qur’an 112:1" },
+        quote: "Say, O Prophet, “He is Allah—One and Indivisible.”",
+        links: [{ label: "quran.com/112/1", href: "https://quran.com/112/1" }]
+      },
+      {
+        id: 6, level: "beginner", answer: 1,
+        q: { ko: "쿠란 33:40은 예언자 무함마드 ﷺ를 무엇이라고 하나요?", en: "In Qur’an 33:40, Prophet Muhammad ﷺ is described as the Messenger of Allah and:" },
+        choices: {
+          ko: ["모든 신자의 아버지", "예언자들의 인장(마지막 예언자)", "앞으로 올 많은 예언자 중 한 분", "천사"],
+          en: ["The father of all believers", "The seal of the prophets", "One of many remaining prophets to come", "An angel"]
+        },
+        sourceName: { ko: "쿠란 33:40", en: "Qur’an 33:40" },
+        quote: "Muhammad is not the father of any of your men, but is the Messenger of Allah and the seal of the prophets.",
+        links: [{ label: "quran.com/33/40", href: "https://quran.com/33/40" }]
+      },
+      {
+        id: 7, level: "beginner", answer: 2,
+        q: { ko: "쿠란 94:5의 말씀은 무엇인가요?", en: "Qur’an 94:5 says: “So, surely with hardship comes ___.”" },
+        choices: {
+          ko: ["두려움", "재물", "쉬움", "침묵"],
+          en: ["fear", "wealth", "ease", "silence"]
+        },
+        sourceName: { ko: "쿠란 94:5", en: "Qur’an 94:5" },
+        quote: "So, surely with hardship comes ease.",
+        links: [{ label: "quran.com/94/5", href: "https://quran.com/94/5" }]
+      },
+      {
+        id: 8, level: "beginner", answer: 1,
+        q: { ko: "쿠란 17:23에서 알라께서는 부모님이 연로하셨을 때, 그분들에게 어떤 말도 하지 말라고 하셨나요?", en: "In Qur’an 17:23, Allah commands us to honour our parents and never say even this to them when they are old:" },
+        choices: {
+          ko: ["“기다려”", "“윽” (uff)", "“좋은 아침”", "“인샤알라”"],
+          en: ["“Wait”", "“Ugh” (uff)", "“Good morning”", "“InshaAllah”"]
+        },
+        sourceName: { ko: "쿠란 17:23", en: "Qur’an 17:23" },
+        quote: "…never say to them even ‘ugh,’ nor yell at them. Rather, address them respectfully.",
+        links: [{ label: "quran.com/17/23", href: "https://quran.com/17/23" }]
+      },
+      {
+        id: 9, level: "beginner", answer: 2,
+        q: { ko: "사히흐 알-부카리의 첫 하디스에서, 예언자 ﷺ께서는 행위의 보상이 무엇에 달렸다고 하셨나요?", en: "In the first hadith of Sahih al-Bukhari, the Prophet ﷺ said the reward of deeds depends upon:" },
+        choices: {
+          ko: ["얼마나 많은 사람이 보는지", "얼마나 오래 걸리는지", "의도", "얼마나 돈을 쓰는지"],
+          en: ["how many people see them", "how long they take", "the intentions", "how much money is spent"]
+        },
+        sourceName: { ko: "사히흐 알-부카리 1", en: "Sahih al-Bukhari 1" },
+        quote: "The reward of deeds depends upon the intentions and every person will get the reward according to what he has intended.",
+        links: [{ label: "sunnah.com/bukhari:1", href: "https://sunnah.com/bukhari:1" }]
+      },
+      {
+        id: 10, level: "beginner", answer: 1,
+        q: { ko: "쿠란 2:152에서 알라께서는 무엇이라고 하셨나요?", en: "In Qur’an 2:152, Allah says: “Remember Me; I will ___.”" },
+        choices: {
+          ko: ["더 시험하겠다", "너희를 기억하겠다", "기도를 늦추겠다", "부유하게 해 주겠다"],
+          en: ["test you more", "remember you", "delay your prayer", "make you rich"]
+        },
+        sourceName: { ko: "쿠란 2:152", en: "Qur’an 2:152" },
+        quote: "Remember Me; I will remember you. And thank Me, and never be ungrateful.",
+        links: [{ label: "quran.com/2/152", href: "https://quran.com/2/152" }]
+      },
+      {
+        id: 11, level: "beginner", answer: 1,
+        q: { ko: "쿠란 40:60에서 주님께서는 무엇이라고 알리셨나요?", en: "In Qur’an 40:60, your Lord has proclaimed:" },
+        choices: {
+          ko: ["“한 번만 구하라.”", "“나에게 기도하라. 내가 응답하겠다.”", "“두아를 하지 마라.”", "“예언자만 나를 부를 수 있다.”"],
+          en: ["“Ask only once.”", "“Call upon Me, I will respond to you.”", "“Do not make du’a.”", "“Only prophets may call upon Me.”"]
+        },
+        sourceName: { ko: "쿠란 40:60", en: "Qur’an 40:60" },
+        quote: "Your Lord has proclaimed, “Call upon Me, I will respond to you.”",
+        links: [{ label: "quran.com/40/60", href: "https://quran.com/40/60" }]
+      },
+      {
+        id: 12, level: "beginner", answer: 3,
+        q: { ko: "쿠란 49:13에 따르면, 알라 앞에서 가장 고귀한 사람은 누구인가요?", en: "According to Qur’an 49:13, the most noble of you in the sight of Allah is:" },
+        choices: {
+          ko: ["가장 부유한 사람", "팔로워가 가장 많은 사람", "유명한 부족 출신", "가장 경외하는(타크와가 많은) 사람"],
+          en: ["the richest", "the one with the most followers", "the one from a famous tribe", "the most righteous (the one with most taqwa)"]
+        },
+        sourceName: { ko: "쿠란 49:13", en: "Qur’an 49:13" },
+        quote: "Surely the most noble of you in the sight of Allah is the most righteous among you.",
+        links: [{ label: "quran.com/49/13", href: "https://quran.com/49/13" }]
+      },
+      {
+        id: 13, level: "medium", answer: 2,
+        q: { ko: "쿠란 49:12은 뒷말하기(기브)를 무엇에 비유하나요?", en: "In Qur’an 49:12, backbiting is compared to:" },
+        choices: {
+          ko: ["물을 낭비하는 것", "약속을 어기는 것", "죽은 형제의 살을 먹는 것", "기도를 자고 놓치는 것"],
+          en: ["wasting water", "breaking a promise", "eating the flesh of your dead brother", "sleeping through prayer"]
+        },
+        sourceName: { ko: "쿠란 49:12", en: "Qur’an 49:12" },
+        quote: "Would any of you like to eat the flesh of their dead brother? You would despise that!",
+        links: [{ label: "quran.com/49/12", href: "https://quran.com/49/12" }]
+      },
+      {
+        id: 14, level: "medium", answer: 2,
+        q: { ko: "쿠란 17:1에 따르면, 알라께서는 그분의 종을 밤에 성스러운 모스크(마스지드 알-하람)에서 어디로 데려가셨나요?", en: "According to Qur’an 17:1, Allah took His servant by night from the Sacred Mosque (al-Masjid al-Haram) to:" },
+        choices: {
+          ko: ["히라 동굴", "시나이 산", "가장 먼 모스크 (알-마스지드 알-악사)", "개미 골짜기"],
+          en: ["the cave of Hira", "Mount Sinai", "the Farthest Mosque (al-Masjid al-Aqsa)", "the valley of ants"]
+        },
+        sourceName: { ko: "쿠란 17:1", en: "Qur’an 17:1" },
+        quote: "Glory be to the One Who took His servant by night from the Sacred Mosque to the Farthest Mosque whose surroundings We have blessed…",
+        links: [{ label: "quran.com/17/1", href: "https://quran.com/17/1" }]
+      },
+      {
+        id: 15, level: "medium", answer: 2,
+        q: { ko: "쿠란 29:14에 따르면, 누흐(노아) ﷺ는 백성 가운데 얼마나 머물렀나요?", en: "According to Qur’an 29:14, how long did Prophet Nuh (Noah) ﷺ remain among his people?" },
+        choices: {
+          ko: ["40년", "100년", "천 년에서 오십 년을 뺀 기간 (950년)", "정확히 1,000년"],
+          en: ["40 years", "100 years", "A thousand years less fifty (950 years)", "Exactly 1,000 years"]
+        },
+        sourceName: { ko: "쿠란 29:14", en: "Qur’an 29:14" },
+        quote: "Indeed, We sent Noah to his people, and he remained among them for a thousand years, less fifty.",
+        links: [{ label: "quran.com/29/14", href: "https://quran.com/29/14" }]
+      },
+      {
+        id: 16, level: "medium", answer: 1,
+        q: { ko: "쿠란 2:158은 어느 두 언덕을 알라의 상징(샤아이르)이라고 하나요?", en: "Which two hills does Qur’an 2:158 name among the symbols (sha’a’ir) of Allah?" },
+        choices: {
+          ko: ["우후드와 후나인", "사파와 마르와", "시나이와 주디", "아라파와 사우르"],
+          en: ["Uhud and Hunayn", "Safa and Marwah", "Sinai and Judi", "Arafah and Thawr"]
+        },
+        sourceName: { ko: "쿠란 2:158", en: "Qur’an 2:158" },
+        quote: "Indeed, the hills of Safa and Marwah are among the symbols of Allah.",
+        links: [{ label: "quran.com/2/158", href: "https://quran.com/2/158" }]
+      },
+      {
+        id: 17, level: "medium", answer: 2,
+        q: { ko: "백성이 이브라힘 ﷺ을 불에 던지려 할 때, 알라께서는 불에게 무엇이라고 명하셨나요? (쿠란 21:69)", en: "When his people moved to throw Ibrahim (Abraham) ﷺ into the fire, what did Allah order the fire to be? (Qur’an 21:69)" },
+        choices: {
+          ko: ["“연기와 재가 되어라.”", "“전보다 더 뜨거워져라.”", "“이브라힘에게 시원하고 안전한 불이 되어라.”", "“과일 정원이 되어라.”"],
+          en: ["“Be smoke and ash.”", "“Be hotter than before.”", "“Be cool and safe for Abraham.”", "“Be a garden of fruits.”"]
+        },
+        sourceName: { ko: "쿠란 21:69", en: "Qur’an 21:69" },
+        quote: "We ordered, “O fire! Be cool and safe for Abraham!”",
+        links: [{ label: "quran.com/21/69", href: "https://quran.com/21/69" }]
+      },
+      {
+        id: 18, level: "medium", answer: 2,
+        q: { ko: "쿠란 3:96에 따르면, 인류를 위해 세운 최초의 예배의 집은 어디에 있나요?", en: "According to Qur’an 3:96, the first House of worship established for humanity is the one at:" },
+        choices: {
+          ko: ["마디나", "예루살렘", "밧카 (맛카)", "타이프"],
+          en: ["Madinah", "Jerusalem", "Bakkah (Makkah)", "Ta’if"]
+        },
+        sourceName: { ko: "쿠란 3:96", en: "Qur’an 3:96" },
+        quote: "Surely the first House of worship established for humanity is the one at Bakkah—a blessed sanctuary and a guide for all people.",
+        links: [{ label: "quran.com/3/96", href: "https://quran.com/3/96" }]
+      },
+      {
+        id: 19, level: "medium", answer: 1,
+        q: { ko: "쿠란 12:4에서 예언자 유수프(요셉) ﷺ는 아버지께, 꿈에 몇 개의 별을 보았다고 말하나요?", en: "In Qur’an 12:4, Prophet Yusuf (Joseph) ﷺ told his father he dreamed of how many stars?" },
+        choices: {
+          ko: ["7개", "11개", "12개", "40개"],
+          en: ["7", "11", "12", "40"]
+        },
+        sourceName: { ko: "쿠란 12:4", en: "Qur’an 12:4" },
+        quote: "Indeed I dreamt of eleven stars, and the sun, and the moon—I saw them prostrating to me!",
+        links: [{ label: "quran.com/12/4", href: "https://quran.com/12/4" }]
+      },
+      {
+        id: 20, level: "medium", answer: 2,
+        q: { ko: "쿠란 37:142에 따르면, 예언자 유누스(요나) ﷺ에게 무슨 일이 일어났나요?", en: "According to Qur’an 37:142, what happened to Prophet Yunus (Jonah) ﷺ?" },
+        choices: {
+          ko: ["하늘로 올려졌다", "지팡이가 뱀이 되었다", "큰 물고기/고래(알-후트)가 그를 삼켰다", "바다가 갈라졌다"],
+          en: ["He was raised to the heavens", "His staff became a serpent", "A whale (al-hut) engulfed him", "The sea was split for him"]
+        },
+        sourceName: { ko: "쿠란 37:142", en: "Qur’an 37:142" },
+        quote: "Then the whale engulfed him while he was blameworthy.",
+        links: [
+          { label: "quran.com/37/142", href: "https://quran.com/37/142" },
+          { label: "quran.com/37/139", href: "https://quran.com/37/139" }
+        ]
+      }
+    ];
+
+const W = 360;
+let H = 600, GY = 440;
+const TOTAL = 1500;
+const CPS = [300, 600, 900, 1200];
+const GRAV = 2000, JUMP1 = 640, JUMP2 = 560, PX_PER_M = 10, MAXLIVES = 5;
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), frame = $("frame");
+const KEYS = ["A", "B", "C", "D"];
+
+/* ---------- i18n ---------- */
+const T = {
+  ko: {
+    title: "순례길 러너",
+    subtitle: "사막길을 지나 도시를 거쳐 메카 가까이까지 걸어가는 여정이에요.",
+    how1: "화면을 탭하거나 스페이스를 눌러 점프해요. 공중에서 한 번 더 누르면 2단 점프!",
+    how2: "대추야자와 물병을 모으고, 바위·선인장·모래 구덩이는 피해요.",
+    how3: "체크포인트 퀴즈를 맞히면 방패나 생명을 얻어요. 틀려도 벌점은 없어요.",
+    start: "출발하기", toQuiz: "퀴즈로 돌아가기",
+    note: "게임일 뿐, 핫지·움라 의식을 알려 주는 자료가 아닙니다. 퀴즈 문항은 quran.com · sunnah.com으로 확인한 초안입니다.",
+    cont: "계속 가기",
+    endTitle: "여정을 마쳤어요", endBlurb: "차분하게 도착했어요. 잠시 숨을 고르고 가세요.",
+    statScore: "점수", statDist: "거리(m)", statQuiz: "퀴즈 정답", statBest: "최고 점수",
+    newBest: "새 최고 기록!", replay: "다시 걷기",
+    restTitle: "잠깐 쉬어 가요", restBlurb: "생명을 다 썼어요. 숨을 고르고 다시 출발해 봐요. 벌점은 없어요.",
+    again: "다시 출발",
+    bestChip: (n) => "최고 점수 " + n,
+    score: "점수", cp: "체크포인트",
+    stage: ["사막길", "도시", "메카 가까이"],
+    hint: "탭 / 스페이스로 점프 · 공중에서 한 번 더 탭하면 2단 점프",
+    right: "정답이에요", wrong: "아쉽지만 오답이에요",
+    rwShield: "방패를 얻었어요 (다음 부딪힘 1회를 막아 줘요) · +100점",
+    rwLife: "생명 +1 · +100점",
+    rwBonus: "이미 든든해요 · 보너스 +100점",
+    rwNone: "벌점은 없어요. 이번엔 보너스만 없어요.",
+    src: "출처: ",
+    quizTotal: (a, b) => a + "/" + b
+  },
+  en: {
+    title: "Pilgrim's Road",
+    subtitle: "A calm journey from the desert road, through a city, to the approach to Makkah.",
+    how1: "Tap the screen or press Space to jump. Tap again in the air for a double jump!",
+    how2: "Collect dates and water bottles. Avoid rocks, cacti and sand pits.",
+    how3: "Answer checkpoint quizzes for a shield or extra life. A wrong answer has no penalty.",
+    start: "Start the journey", toQuiz: "Back to the quiz",
+    note: "This is a game, not a guide to the rites of Hajj or Umrah. Quiz questions are drafts checked on quran.com and sunnah.com.",
+    cont: "Keep going",
+    endTitle: "Journey complete", endBlurb: "A calm arrival. Take a moment before you go.",
+    statScore: "Score", statDist: "Distance (m)", statQuiz: "Quiz correct", statBest: "Best score",
+    newBest: "New best!", replay: "Walk again",
+    restTitle: "Time to rest", restBlurb: "You’re out of lives. Take a breath and set out again — no penalty.",
+    again: "Set out again",
+    bestChip: (n) => "Best score " + n,
+    score: "Score", cp: "Checkpoint",
+    stage: ["Desert road", "City", "Approaching Makkah"],
+    hint: "Tap / Space to jump · tap again in the air to double jump",
+    right: "Correct", wrong: "Not quite",
+    rwShield: "Shield gained (blocks your next bump) · +100",
+    rwLife: "Extra life · +100",
+    rwBonus: "Already well protected · bonus +100",
+    rwNone: "No penalty. You just skip the bonus this time.",
+    src: "Source: ",
+    quizTotal: (a, b) => a + "/" + b
+  }
+};
+let LANG = "ko";
+try { LANG = localStorage.getItem("iq-lang") === "en" ? "en" : "ko"; } catch (e) {}
+const tr = (k) => T[LANG][k];
+
+/* ---------- state ---------- */
+const G = {
+  mode: "start", t: 0, worldPx: 0, dist: 0, bonus: 0, lives: 3, shield: false, invuln: 0, slow: 0,
+  travel: 0, nextAt: 420, obs: [], items: [], gate: null, cp: 0, deck: [], quizCorrect: 0, quizTotal: 0,
+  quiz: null, parts: [], banner: { t: 0, stage: 0 }, god: false, endT: 0, newBest: false, flash: 0,
+  stage: 0, best: 0, sfx: false,
+  p: { x: 84, y: 440, vy: 0, on: true, jumps: 0, anim: 0 }
+};
+try { G.best = Number(localStorage.getItem("jr-best")) || 0; } catch (e) {}
+const DBG = { manual: false, bot: false };
+
+/* ---------- helpers ---------- */
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = (c, a) => a == null ? "rgb(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ")"
+  : "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a + ")";
+const shade = (c, k) => [clamp(c[0] * k, 0, 255), clamp(c[1] * k, 0, 255), clamp(c[2] * k, 0, 255)];
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const score = () => Math.floor(G.dist) + G.bonus;
+
+/* ---------- resize ---------- */
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let fw = Math.min(vw, 460);
+  H = clamp(Math.round(W * vh / fw), 520, 820);
+  let fh = fw * H / W;
+  if (fh > vh) { fh = vh; fw = fh * W / H; }
+  frame.style.width = fw + "px";
+  frame.style.height = fh + "px";
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(fw * dpr);
+  cv.height = Math.round(fh * dpr);
+  GY = Math.round(H * 0.74);
+  if (G.p.on) G.p.y = GY;
+}
+
+/* ---------- sound (simple blips, off by default, no music) ---------- */
+let AC = null;
+function tone(f1, f2, dur, vol) {
+  if (!G.sfx) return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime;
+    o.type = "sine";
+    o.frequency.setValueAtTime(f1, n);
+    o.frequency.exponentialRampToValueAtTime(f2, n + dur);
+    g.gain.setValueAtTime(vol, n);
+    g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(n); o.stop(n + dur + 0.02);
+  } catch (e) {}
+}
+const SFX = {
+  jump: () => tone(360, 560, 0.12, 0.05),
+  dbl: () => tone(480, 760, 0.12, 0.05),
+  get: () => tone(900, 1300, 0.09, 0.04),
+  hit: () => tone(180, 80, 0.18, 0.07),
+  good: () => tone(520, 880, 0.24, 0.05)
+};
+
+/* ---------- particles ---------- */
+function puff(x, y, n, c) {
+  for (let i = 0; i < n; i++) {
+    G.parts.push({ k: "dot", x, y, vx: rnd(-50, 50), vy: rnd(-70, -10), life: 0.5, max: 0.5, r: rnd(2, 4), c });
+  }
+}
+function pop(x, y, text) { G.parts.push({ k: "text", x, y, vx: 0, vy: -42, life: 0.9, max: 0.9, text }); }
+function stepParts(dt) {
+  for (const p of G.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === "dot") p.vy += 140 * dt; }
+  G.parts = G.parts.filter((p) => p.life > 0);
+}
+
+/* ---------- game logic ---------- */
+const baseSpeed = () => 230 + Math.min(80, G.dist * 0.05);
+const stageAt = (d) => d >= 1000 ? 2 : d >= 500 ? 1 : 0;
+
+function showOv(id) {
+  ["ovStart", "ovQuiz", "ovEnd", "ovRest"].forEach((k) => { $(k).hidden = (k !== id); });
+}
+
+function reset() {
+  Object.assign(G, {
+    mode: "play", t: 0, dist: 0, bonus: 0, lives: 3, shield: false, invuln: 0, slow: 0, travel: 0, nextAt: 420,
+    obs: [], items: [], gate: null, cp: 0, quizCorrect: 0, quizTotal: 0, quiz: null, parts: [], endT: 0,
+    newBest: false, flash: 0, stage: 0, banner: { t: 2.6, stage: 0 }
+  });
+  G.deck = shuffle(QUESTIONS.map((_, i) => i)).slice(0, CPS.length);
+  Object.assign(G.p, { x: 84, y: GY, vy: 0, on: true, jumps: 0, anim: 0 });
+  showOv(null);
+}
+
+function jump() {
+  if (G.mode !== "play") return;
+  const p = G.p;
+  if (p.on) {
+    p.vy = -JUMP1; p.on = false; p.jumps = 1;
+    puff(p.x, GY + 2, 5, "rgba(214,190,140,.9)");
+    SFX.jump();
+  } else if (p.jumps < 2) {
+    p.vy = -JUMP2; p.jumps = 2;
+    puff(p.x, p.y - 8, 6, "rgba(255,250,240,.9)");
+    SFX.dbl();
+  }
+}
+
+function addItem(type, x, y) { G.items.push({ type, x, y, got: false }); }
+function arc(cx, n, span, height, type) {
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0.5 : i / (n - 1);
+    addItem(type || "date", cx - span / 2 + u * span, GY - 22 - 4 * height * u * (1 - u));
+  }
+}
+function addObs(type, x) {
+  if (type === "rock") G.obs.push({ type, x, w: 34, h: 24 + Math.floor(rnd(0, 8)), dead: false, seed: Math.random() });
+  else if (type === "cactus") G.obs.push({ type, x, w: 22, h: 42 + Math.floor(rnd(0, 8)), dead: false, seed: Math.random() });
+  else G.obs.push({ type: "pit", x, w: 78, h: 0, dead: false, seed: Math.random() });
+}
+function spawnPattern() {
+  const p = G.p, x0 = W + 60;
+  const arr = G.dist + (x0 - p.x) / PX_PER_M;
+  const calm = arr > 1400 || CPS.some((c) => arr > c - 12 && arr < c + 16);
+  if (calm) {
+    for (let i = 0; i < 5; i++) addItem("date", x0 + i * 28, GY - 22 - Math.sin(i / 4 * Math.PI) * 28);
+    return;
+  }
+  const r = Math.random();
+  if (r < 0.22) { addObs("rock", x0); if (Math.random() < 0.7) arc(x0 + 17, 5, 90, 62); }
+  else if (r < 0.42) { addObs("cactus", x0); if (Math.random() < 0.7) arc(x0 + 11, 5, 90, 68); }
+  else if (r < 0.62) { addObs("pit", x0); arc(x0 + 39, 5, 110, 64); }
+  else if (r < 0.74) { addObs("rock", x0); addObs("cactus", x0 + 230); arc(x0 + 17, 3, 70, 56); }
+  else if (r < 0.88) {
+    addItem("water", x0 + 40, GY - 96);
+    for (let i = 0; i < 4; i++) addItem("date", x0 + 100 + i * 26, GY - 86 + i * 6);
+  } else {
+    for (let i = 0; i < 6; i++) addItem("date", x0 + i * 28, GY - 22);
+    addObs("rock", x0 + 230);
+  }
+}
+
+function hit(o) {
+  if (G.god || G.invuln > 0) return;
+  o.dead = true;
+  const p = G.p;
+  if (G.shield) {
+    G.shield = false; G.invuln = 1.0; puff(p.x, p.y - 26, 12, "rgba(228,200,120,1)"); SFX.hit(); return;
+  }
+  if (G.stage === 2 && G.lives <= 1) { // gentle final approach: stumble only
+    G.invuln = 1.2; G.slow = 0.7; puff(p.x, p.y - 8, 8, "rgba(214,190,140,.9)"); SFX.hit(); return;
+  }
+  G.lives -= 1; G.invuln = 1.5; G.flash = 0.25;
+  p.vy = -280; p.on = false; p.jumps = Math.max(p.jumps, 1);
+  puff(p.x, p.y - 20, 10, "rgba(255,255,255,.95)"); SFX.hit();
+  if (G.lives <= 0) { G.mode = "rest"; saveBest(); renderRest(); showOv("ovRest"); }
+}
+function collect(it) {
+  it.got = true;
+  const v = it.type === "water" ? 25 : 10;
+  G.bonus += v;
+  pop(it.x, it.y - 10, "+" + v);
+  puff(it.x, it.y, 5, it.type === "water" ? "rgba(140,208,240,1)" : "rgba(228,200,120,1)");
+  SFX.get();
+}
+function saveBest() {
+  const s = score();
+  if (s > G.best) { G.best = s; G.newBest = true; try { localStorage.setItem("jr-best", String(s)); } catch (e) {} }
+}
+
+function triggerQuiz() {
+  G.mode = "quiz";
+  G.quiz = { q: QUESTIONS[G.deck[G.cp]], idx: G.cp, answered: false, pick: -1, reward: "none" };
+  renderQuiz();
+  showOv("ovQuiz");
+}
+function answerQuiz(i) {
+  const Q = G.quiz;
+  if (!Q || Q.answered) return;
+  Q.answered = true; Q.pick = i;
+  G.quizTotal += 1;
+  if (i === Q.q.answer) {
+    G.quizCorrect += 1; G.bonus += 100;
+    if (!G.shield) { G.shield = true; Q.reward = "shield"; }
+    else if (G.lives < MAXLIVES) { G.lives += 1; Q.reward = "life"; }
+    else Q.reward = "bonus";
+    SFX.good();
+  } else Q.reward = "none";
+  renderQuiz();
+}
+function continueQuiz() {
+  G.cp += 1; G.gate = null;
+  G.obs = G.obs.filter((o) => o.x < G.p.x - 60 || o.x > G.p.x + 280);
+  G.invuln = Math.max(G.invuln, 1.2);
+  G.mode = "play";
+  showOv(null);
+}
+function finishJourney() {
+  G.mode = "end"; saveBest();
+  $("eScore").textContent = score();
+  $("eDist").textContent = Math.floor(G.dist);
+  $("eQuiz").textContent = tr("quizTotal")(G.quizCorrect, CPS.length);
+  $("eBest").textContent = G.best;
+  $("eNew").hidden = !G.newBest;
+  showOv("ovEnd");
+}
+function renderRest() {
+  $("rScore").textContent = score();
+  $("rDist").textContent = Math.floor(G.dist);
+}
+
+function botStep() {
+  if (G.mode !== "play") return;
+  const p = G.p;
+  for (const o of G.obs) {
+    if (o.dead) continue;
+    const d = o.x - (p.x + 9);
+    if (d > 0 && d < G.speed * 0.17 && p.on) { jump(); return; }
+    if (d > -o.w && d <= 0 && !p.on && p.jumps < 2 && p.vy > 260) { jump(); return; }
+  }
+}
+
+function update(dt) {
+  G.t += dt;
+  const p = G.p;
+  if (G.mode === "start") { G.worldPx += 70 * dt; p.anim += dt * 0.3; stepParts(dt); return; }
+  if (G.mode === "quiz" || G.mode === "end" || G.mode === "rest") { stepParts(dt); return; }
+  if (DBG.bot) botStep();
+
+  let speed;
+  if (G.mode === "ending") {
+    G.endT += dt;
+    speed = Math.max(0, baseSpeed() * (1 - G.endT / 2.6));
+  } else speed = baseSpeed() * (G.slow > 0 ? 0.6 : 1);
+  G.speed = speed;
+  const dx = speed * dt;
+  G.worldPx += dx;
+  if (G.mode === "play") G.dist += dx / PX_PER_M;
+  G.invuln = Math.max(0, G.invuln - dt);
+  G.slow = Math.max(0, G.slow - dt);
+  G.flash = Math.max(0, G.flash - dt);
+  G.banner.t -= dt;
+  p.anim += dt * (0.4 + speed / 230);
+
+  // physics
+  p.vy += GRAV * dt;
+  p.y += p.vy * dt;
+  if (p.y >= GY) {
+    if (!p.on && p.vy > 200) puff(p.x, GY + 2, 4, "rgba(214,190,140,.9)");
+    p.y = GY; p.vy = 0; p.on = true; p.jumps = 0;
+  }
+
+  const st = stageAt(G.dist);
+  if (st !== G.stage) { G.stage = st; G.banner = { t: 2.6, stage: st }; }
+
+  for (const o of G.obs) o.x -= dx;
+  for (const it of G.items) it.x -= dx;
+  G.obs = G.obs.filter((o) => o.x > -140);
+  G.items = G.items.filter((it) => it.x > -40 && !it.got);
+  stepParts(dt);
+
+  if (G.mode === "ending") { if (G.endT >= 2.6) finishJourney(); return; }
+
+  // spawn
+  G.travel += dx;
+  if (G.travel >= G.nextAt) {
+    spawnPattern();
+    G.nextAt = G.travel + rnd(280, 430) + (speed - 230) * 0.6;
+  }
+  // checkpoint gate
+  if (!G.gate && G.cp < CPS.length && G.dist >= CPS[G.cp] - (W + 40 - p.x) / PX_PER_M) G.gate = { x: W + 40, w: 64 };
+  if (G.gate) {
+    G.gate.x -= dx;
+    if (G.gate.x + G.gate.w / 2 <= p.x) { triggerQuiz(); return; }
+  }
+  // collisions
+  const l = p.x - 9, r = p.x + 9, t = p.y - 38, b = p.y;
+  for (const o of G.obs) {
+    if (o.dead) continue;
+    if (o.type === "pit") {
+      if (p.y >= GY - 5 && r > o.x + 12 && l < o.x + o.w - 12) hit(o);
+    } else if (r > o.x + 3 && l < o.x + o.w - 3 && b > GY - o.h + 3) hit(o);
+    if (G.mode !== "play") return;
+  }
+  for (const it of G.items) {
+    if (!it.got && Math.abs(it.x - p.x) < 17 && it.y > t - 8 && it.y < b + 8) collect(it);
+  }
+  if (G.dist >= TOTAL) { G.dist = TOTAL; G.mode = "ending"; G.endT = 0; }
+}
+
+/* ---------- rendering ---------- */
+const PAL = [
+  { top: [122, 195, 216], bot: [247, 226, 178], ground: [232, 201, 138], road: [190, 160, 108] },
+  { top: [111, 178, 207], bot: [243, 220, 174], ground: [224, 204, 164], road: [108, 112, 116] },
+  { top: [92, 152, 186], bot: [247, 198, 124], ground: [222, 196, 150], road: [130, 120, 108] }
+];
+function weights() {
+  const d = G.dist;
+  const f1 = sm((d - 440) / 120), f2 = sm((d - 940) / 120);
+  return { f1, f2, desert: 1 - f1, city: f1 * (1 - f2), app: f2 };
+}
+function palKey(k, w) { return mixc(mixc(PAL[0][k], PAL[1][k], w.f1), PAL[2][k], w.f2); }
+
+function drawSky(w) {
+  const g = ctx.createLinearGradient(0, 0, 0, GY);
+  g.addColorStop(0, rgb(palKey("top", w)));
+  g.addColorStop(1, rgb(palKey("bot", w)));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const sx = W * 0.74, sy = lerp(H * 0.17, H * 0.27, w.f2);
+  const rg = ctx.createRadialGradient(sx, sy, 6, sx, sy, 70);
+  rg.addColorStop(0, "rgba(255,243,196,.9)");
+  rg.addColorStop(1, "rgba(255,243,196,0)");
+  ctx.fillStyle = rg; ctx.fillRect(sx - 80, sy - 80, 160, 160);
+  ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.arc(sx, sy, 22, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  for (let i = 0; i < 4; i++) {
+    const cx = ((hash(i + 3) * 520 - G.worldPx * 0.04 * (1 + i * 0.3)) % 520 + 520) % 520 - 80;
+    const cy = 90 + hash(i + 8) * 110;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 36, 10, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 18, cy - 6, 22, 9, 0, 0, 7); ctx.fill();
+  }
+}
+function dunes(off, base, amp, col, alpha) {
+  if (alpha < 0.02) return;
+  ctx.globalAlpha = alpha; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(0, GY);
+  for (let x = 0; x <= W; x += 10) {
+    const wx = x + off;
+    ctx.lineTo(x, base - (Math.sin(wx * 0.011) * amp + Math.sin(wx * 0.027 + 1.3) * amp * 0.45));
+  }
+  ctx.lineTo(W, GY); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawCity(alpha) {
+  if (alpha < 0.02) return;
+  const off = G.worldPx * 0.28, tile = 74, i0 = Math.floor(off / tile) - 1;
+  ctx.globalAlpha = alpha;
+  for (let i = i0; i <= i0 + Math.ceil(W / tile) + 2; i++) {
+    const x = i * tile - off, mosque = (((i % 6) + 6) % 6) === 3;
+    if (mosque) {
+      ctx.fillStyle = "rgb(236,228,208)"; ctx.fillRect(x, GY - 44, 52, 44);
+      ctx.fillStyle = "rgb(72,138,114)";
+      ctx.beginPath(); ctx.arc(x + 26, GY - 44, 22, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "rgb(198,160,74)"; ctx.fillRect(x + 25, GY - 74, 2, 8);
+      ctx.fillStyle = "rgb(228,218,196)"; ctx.fillRect(x + 58, GY - 104, 8, 104);
+      ctx.fillStyle = "rgb(198,160,74)"; ctx.fillRect(x + 56, GY - 70, 12, 3);
+      ctx.fillStyle = "rgb(72,138,114)";
+      ctx.beginPath(); ctx.moveTo(x + 56, GY - 104); ctx.lineTo(x + 62, GY - 118); ctx.lineTo(x + 68, GY - 104); ctx.fill();
+      ctx.fillStyle = "rgba(90,70,40,.5)"; rr(x + 20, GY - 24, 12, 24, 6); ctx.fill();
+    } else {
+      const bw = 44 + hash(i + 9) * 20, bh = 55 + hash(i + 3) * 90, k = 0.9 + hash(i + 21) * 0.14;
+      ctx.fillStyle = rgb(shade([226, 214, 188], k)); ctx.fillRect(x, GY - bh, bw, bh);
+      ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.fillRect(x + bw - 8, GY - bh, 8, bh);
+      ctx.fillStyle = "rgb(122,152,162)";
+      for (let wy = GY - bh + 10; wy < GY - 14; wy += 16)
+        for (let wx = x + 7; wx < x + bw - 10; wx += 13) ctx.fillRect(wx, wy, 6, 8);
+      ctx.fillStyle = "rgb(190,176,148)"; ctx.fillRect(x - 2, GY - bh - 4, bw + 4, 4);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawApproach(alpha) {
+  if (alpha < 0.02) return;
+  const ap = clamp((G.dist - 1000) / 500, 0, 1);
+  const hill = (off, base, amp, col, a) => {
+    ctx.globalAlpha = alpha * a; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, GY);
+    for (let x = 0; x <= W; x += 8) {
+      const wx = x + off;
+      const y = base - (Math.abs(Math.sin(wx * 0.0055) * 0.6 + Math.sin(wx * 0.017 + 2) * 0.4) * amp + 14);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, GY); ctx.closePath(); ctx.fill();
+  };
+  hill(G.worldPx * 0.05, GY - 30, 86, "rgb(160,134,106)", 0.9);
+  // distant skyline (generic, hazy, grows as you approach)
+  const sc = lerp(0.55, 1.1, sm(ap)), bx = lerp(W * 0.64, W * 0.24, sm(ap)), by = GY - 14;
+  ctx.globalAlpha = alpha * (0.45 + 0.55 * sm(ap * 2));
+  const col = "rgb(138,152,160)";
+  ctx.fillStyle = col;
+  const SK = [[0, 26, 52], [28, 22, 78], [52, 30, 46], [108, 24, 66], [134, 30, 50], [166, 20, 92], [190, 28, 58], [220, 22, 72]];
+  for (const b of SK) ctx.fillRect(bx + b[0] * sc, by - b[2] * sc, b[1] * sc, b[2] * sc);
+  ctx.fillRect(bx + 84 * sc, by - 112 * sc, 20 * sc, 112 * sc);
+  ctx.fillRect(bx + 89 * sc, by - 142 * sc, 10 * sc, 30 * sc);
+  ctx.fillRect(bx + 93.5 * sc, by - 160 * sc, 1.6 * sc, 18 * sc);
+  for (const mx of [18, 128, 214]) {
+    ctx.fillRect(bx + mx * sc, by - 104 * sc, 5 * sc, 104 * sc);
+    ctx.beginPath(); ctx.moveTo(bx + (mx - 1) * sc, by - 104 * sc); ctx.lineTo(bx + (mx + 2.5) * sc, by - 116 * sc); ctx.lineTo(bx + (mx + 6) * sc, by - 104 * sc); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255,243,210,.55)";
+  for (const b of SK) for (let wy = by - b[2] * sc + 7 * sc; wy < by - 6 * sc; wy += 12 * sc) ctx.fillRect(bx + (b[0] + 5) * sc, wy, 3 * sc, 4 * sc);
+  // haze
+  const hz = ctx.createLinearGradient(0, GY - 90, 0, GY);
+  hz.addColorStop(0, "rgba(246,214,150,0)"); hz.addColorStop(1, "rgba(246,214,150,.65)");
+  ctx.globalAlpha = alpha; ctx.fillStyle = hz; ctx.fillRect(0, GY - 90, W, 90);
+  hill(G.worldPx * 0.11, GY - 8, 60, "rgb(138,112,86)", 0.85);
+  ctx.globalAlpha = 1;
+}
+function drawDecor() {
+  const off = G.worldPx * 0.85, sp = 250, i0 = Math.floor(off / sp) - 1, base = GY - 12;
+  for (let i = i0; i <= i0 + Math.ceil(W / sp) + 2; i++) {
+    const x = i * sp - off + hash(i) * 70;
+    const st = stageAt(G.dist + (x - W * 0.25) / PX_PER_M);
+    if (st === 0) {
+      ctx.fillStyle = "rgb(124,140,90)";
+      ctx.beginPath(); ctx.arc(x, base - 6, 9, 0, 7); ctx.arc(x + 11, base - 4, 7, 0, 7); ctx.arc(x - 10, base - 3, 6, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgb(120,98,70)"; ctx.fillRect(x + 40, base - 26, 3, 26);
+      ctx.fillStyle = "rgb(236,228,208)"; ctx.fillRect(x + 36, base - 30, 11, 6);
+    } else if (st === 1) {
+      ctx.fillStyle = "rgb(62,66,70)"; ctx.fillRect(x, base - 66, 3, 66);
+      ctx.fillRect(x, base - 66, 14, 3);
+      ctx.fillStyle = "rgb(255,226,150)"; ctx.fillRect(x + 10, base - 63, 7, 4);
+    } else {
+      ctx.fillStyle = "rgb(122,88,54)";
+      ctx.save(); ctx.translate(x, base); ctx.rotate(-0.06);
+      ctx.fillRect(-3, -78, 6, 78);
+      ctx.fillStyle = "rgb(70,124,76)";
+      for (let k = 0; k < 6; k++) {
+        ctx.save(); ctx.translate(0, -78); ctx.rotate(-1.5 + k * 0.6);
+        ctx.beginPath(); ctx.ellipse(16, 0, 18, 4.5, 0, 0, 7); ctx.fill(); ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+}
+function drawGround(w) {
+  const ground = palKey("ground", w), road = palKey("road", w);
+  ctx.fillStyle = rgb(ground); ctx.fillRect(0, GY - 14, W, H - GY + 14);
+  ctx.fillStyle = rgb(shade(ground, 0.93));
+  for (let i = 0; i < 28; i++) {
+    const span = W * 1.5;
+    const x = (((hash(i) * span - G.worldPx * 0.95) % span) + span) % span - 30;
+    const y = GY + 46 + hash(i + 50) * (H - GY - 56);
+    ctx.beginPath(); ctx.ellipse(x, y, 4 + hash(i + 9) * 8, 2 + hash(i + 4) * 2, 0, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = rgb(road); ctx.fillRect(0, GY - 14, W, 50);
+  ctx.fillStyle = rgb(shade(road, 1.18)); ctx.fillRect(0, GY - 14, W, 3);
+  ctx.fillStyle = rgb(shade(road, 0.82)); ctx.fillRect(0, GY + 33, W, 3);
+  ctx.fillStyle = "rgba(255,248,230,.75)";
+  const off = G.worldPx % 50;
+  for (let x = -off; x < W; x += 50) ctx.fillRect(x, GY + 12, 26, 3);
+}
+function drawObs(o) {
+  const x = o.x, base = GY + 3;
+  ctx.fillStyle = "rgba(0,0,0,.14)";
+  if (o.type !== "pit") { ctx.beginPath(); ctx.ellipse(x + o.w / 2, base, o.w * 0.6, 4, 0, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = o.dead ? 0.35 : 1;
+  if (o.type === "rock") {
+    ctx.fillStyle = "rgb(138,121,104)";
+    ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x + 3, base - o.h * 0.55); ctx.lineTo(x + o.w * 0.35, base - o.h);
+    ctx.lineTo(x + o.w * 0.72, base - o.h * 0.86); ctx.lineTo(x + o.w, base - o.h * 0.3); ctx.lineTo(x + o.w, base); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(168,152,136)";
+    ctx.beginPath(); ctx.moveTo(x + 4, base - o.h * 0.5); ctx.lineTo(x + o.w * 0.35, base - o.h + 2); ctx.lineTo(x + o.w * 0.55, base - o.h * 0.6); ctx.closePath(); ctx.fill();
+  } else if (o.type === "cactus") {
+    ctx.fillStyle = "rgb(63,127,79)";
+    rr(x + o.w / 2 - 6, base - o.h, 12, o.h, 6); ctx.fill();
+    rr(x - 2, base - o.h * 0.62, 8, o.h * 0.3, 4); ctx.fill();
+    ctx.fillRect(x - 2, base - o.h * 0.5, 14, 6);
+    rr(x + o.w - 6, base - o.h * 0.78, 8, o.h * 0.3, 4); ctx.fill();
+    ctx.fillRect(x + o.w / 2, base - o.h * 0.6, o.w / 2 + 2, 6);
+    ctx.fillStyle = "rgb(47,102,64)"; ctx.fillRect(x + o.w / 2 - 1, base - o.h + 3, 2, o.h - 6);
+  } else {
+    const cx = x + o.w / 2;
+    ctx.fillStyle = "rgb(168,134,80)"; ctx.beginPath(); ctx.ellipse(cx, GY + 10, o.w / 2 + 4, 14, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgb(122,94,54)"; ctx.beginPath(); ctx.ellipse(cx, GY + 12, o.w / 2 - 4, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,240,200,.35)"; ctx.beginPath(); ctx.ellipse(cx, GY + 5, o.w / 2, 5, 0, Math.PI, 0); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawItem(it) {
+  const bob = Math.sin(G.t * 4 + it.x * 0.05) * 2;
+  const x = it.x, y = it.y + bob;
+  if (it.type === "water") {
+    ctx.fillStyle = "rgb(142,210,242)"; rr(x - 6, y - 11, 12, 22, 4); ctx.fill();
+    ctx.fillStyle = "rgb(255,250,240)"; rr(x - 3.5, y - 15, 7, 5, 2); ctx.fill();
+    ctx.fillStyle = "rgb(20,120,90)"; ctx.fillRect(x - 6, y - 2, 12, 6);
+    ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x - 4, y - 9, 2, 6);
+  } else {
+    ctx.fillStyle = "rgb(112,58,28)";
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.5);
+    ctx.beginPath(); ctx.ellipse(0, 0, 5, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,220,170,.55)"; ctx.beginPath(); ctx.ellipse(-1.5, -2, 1.5, 4, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawGate() {
+  const g = G.gate; if (!g) return;
+  const x = g.x, base = GY + 3;
+  ctx.fillStyle = "rgb(20,92,69)"; ctx.fillRect(x, base - 124, 7, 124); ctx.fillRect(x + g.w - 7, base - 124, 7, 124);
+  ctx.fillStyle = "rgb(228,200,120)"; ctx.fillRect(x - 1, base - 128, 9, 6); ctx.fillRect(x + g.w - 8, base - 128, 9, 6);
+  ctx.fillStyle = "rgb(11,61,48)"; rr(x - 6, base - 150, g.w + 12, 30, 8); ctx.fill();
+  ctx.strokeStyle = "rgb(228,200,120)"; ctx.lineWidth = 2; rr(x - 6, base - 150, g.w + 12, 30, 8); ctx.stroke();
+  ctx.fillStyle = "rgb(228,200,120)"; ctx.font = "bold 22px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("?", x + g.w / 2, base - 134);
+  ctx.fillStyle = "rgba(228,200,120,.9)";
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x + 8 + i * 10, base - 120); ctx.lineTo(x + 13 + i * 10, base - 108); ctx.lineTo(x + 18 + i * 10, base - 120); ctx.fill(); }
+}
+function drawPlayer() {
+  const p = G.p, x = p.x, y = p.y, run = p.on && (G.mode === "play" || G.mode === "start" || G.mode === "ending") && (G.mode !== "ending" || G.speed > 8);
+  if (G.invuln > 0 && Math.floor(G.t * 14) % 2 === 0) ctx.globalAlpha = 0.45;
+  ctx.fillStyle = "rgba(0,0,0,.16)"; ctx.beginPath(); ctx.ellipse(x, GY + 3, 14 - (GY - y) * 0.04, 4, 0, 0, 7); ctx.fill();
+  const ph = p.anim * 12, sw = run ? Math.sin(ph) * 8 : 0, air = !p.on;
+  // legs
+  ctx.strokeStyle = "rgb(190,140,96)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath();
+  if (air) { ctx.moveTo(x - 2, y - 15); ctx.lineTo(x - 8, y - 6); ctx.moveTo(x + 2, y - 15); ctx.lineTo(x + 9, y - 8); }
+  else { ctx.moveTo(x - 2, y - 15); ctx.lineTo(x - 2 + sw, y); ctx.moveTo(x + 2, y - 15); ctx.lineTo(x + 2 - sw, y); }
+  ctx.stroke();
+  // sandals
+  ctx.fillStyle = "rgb(120,84,50)";
+  if (!air) { ctx.fillRect(x - 5 + sw, y - 2, 7, 3); ctx.fillRect(x - 1 - sw, y - 2, 7, 3); }
+  // satchel
+  ctx.fillStyle = "rgb(138,90,43)"; rr(x - 15, y - 31, 9, 11, 3); ctx.fill();
+  ctx.strokeStyle = "rgb(138,90,43)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8, y - 38); ctx.lineTo(x + 5, y - 22); ctx.stroke();
+  // robe
+  ctx.fillStyle = "rgb(255,250,240)";
+  ctx.beginPath(); ctx.moveTo(x - 9, y - 40); ctx.lineTo(x + 9, y - 40); ctx.lineTo(x + 12, y - 12); ctx.lineTo(x - 12, y - 12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgb(236,228,210)";
+  ctx.beginPath(); ctx.moveTo(x - 9, y - 40); ctx.lineTo(x + 9, y - 40); ctx.lineTo(x + 2, y - 22); ctx.lineTo(x - 9, y - 30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.fillRect(x + 4, y - 38, 6, 26);
+  // arms
+  ctx.strokeStyle = "rgb(190,140,96)"; ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  if (air) { ctx.moveTo(x - 7, y - 36); ctx.lineTo(x - 15, y - 44); ctx.moveTo(x + 7, y - 36); ctx.lineTo(x + 15, y - 44); }
+  else { ctx.moveTo(x - 7, y - 36); ctx.lineTo(x - 10 - sw * 0.5, y - 26); ctx.moveTo(x + 7, y - 36); ctx.lineTo(x + 10 + sw * 0.5, y - 26); }
+  ctx.stroke();
+  // head (faceless, respectful stylized silhouette)
+  ctx.fillStyle = "rgb(190,140,96)"; ctx.beginPath(); ctx.arc(x + 1, y - 47, 7.5, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgb(43,33,26)"; ctx.beginPath(); ctx.arc(x + 1, y - 48.5, 7.7, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (G.shield) {
+    ctx.fillStyle = "rgba(228,200,120," + (0.14 + 0.05 * Math.sin(G.t * 6)) + ")";
+    ctx.strokeStyle = "rgba(228,200,120,.95)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y - 26, 31, 0, 7); ctx.fill(); ctx.stroke();
+  }
+}
+function heart(x, y, s, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.2, x, y - s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.6, y - s * 1.2, x + s * 1.6, y - s * 0.2, x, y + s * 0.9);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+function drawHUD() {
+  ctx.fillStyle = "rgba(10,47,38,.38)"; ctx.fillRect(0, 0, W, 50);
+  const show = Math.max(3, G.lives);
+  for (let i = 0; i < show; i++) heart(18 + i * 20, 18, 7, i < G.lives ? "#f1d58a" : null, i < G.lives ? "#8f6f28" : "rgba(255,255,255,.55)");
+  if (G.shield) {
+    const sx = 18 + show * 20 + 4;
+    ctx.fillStyle = "#e4c878"; ctx.strokeStyle = "#8f6f28"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx, 8); ctx.lineTo(sx + 9, 11); ctx.lineTo(sx + 8, 21); ctx.lineTo(sx, 27); ctx.lineTo(sx - 8, 21); ctx.lineTo(sx - 9, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff8e8"; ctx.font = "bold 14px system-ui,sans-serif";
+  ctx.textAlign = "right"; ctx.fillText(tr("score") + " " + score(), W - 12, 18);
+  ctx.textAlign = "center"; ctx.font = "bold 12px system-ui,sans-serif";
+  ctx.fillText(Math.floor(G.dist) + " / " + TOTAL + " m", W / 2 + 12, 18);
+  const x0 = 14, x1 = W - 14, y = 38;
+  ctx.fillStyle = "rgba(255,255,255,.28)"; rr(x0, y - 3, x1 - x0, 6, 3); ctx.fill();
+  const fw = (x1 - x0) * clamp(G.dist / TOTAL, 0, 1);
+  if (fw > 1) { ctx.fillStyle = "#e4c878"; rr(x0, y - 3, fw, 6, 3); ctx.fill(); }
+  CPS.forEach((c, i) => {
+    const cx = x0 + (x1 - x0) * c / TOTAL;
+    ctx.beginPath(); ctx.arc(cx, y, 4.5, 0, 7);
+    ctx.fillStyle = i < G.cp ? "#e4c878" : "#0b3d30"; ctx.fill();
+    ctx.strokeStyle = "#e4c878"; ctx.lineWidth = 1.5; ctx.stroke();
+  });
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x0 + fw, y, 4, 0, 7); ctx.fill();
+  if (G.banner.t > 0 && G.mode !== "start") {
+    ctx.globalAlpha = clamp(G.banner.t, 0, 1);
+    const txt = tr("stage")[G.banner.stage];
+    ctx.font = "bold 16px system-ui,sans-serif"; const tw = ctx.measureText(txt).width + 28;
+    ctx.fillStyle = "rgba(11,61,48,.78)"; rr(W / 2 - tw / 2, 66, tw, 30, 15); ctx.fill();
+    ctx.fillStyle = "#e4c878"; ctx.textAlign = "center"; ctx.fillText(txt, W / 2, 81);
+    ctx.globalAlpha = 1;
+  }
+  if (G.mode === "play" && G.dist < 40) {
+    ctx.font = "600 12px system-ui,sans-serif"; const h = tr("hint"), tw = ctx.measureText(h).width + 22;
+    ctx.fillStyle = "rgba(11,61,48,.6)"; rr(W / 2 - tw / 2, GY + 62, tw, 26, 13); ctx.fill();
+    ctx.fillStyle = "#fff8e8"; ctx.textAlign = "center"; ctx.fillText(h, W / 2, GY + 75);
+  }
+}
+function render() {
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  const w = weights();
+  drawSky(w);
+  dunes(G.worldPx * 0.1, GY - 52, 16, "rgb(232,200,140)", w.desert * 0.85);
+  dunes(G.worldPx * 0.22, GY - 24, 14, "rgb(222,184,120)", w.desert);
+  drawCity(w.city);
+  drawApproach(w.app);
+  drawDecor();
+  drawGround(w);
+  for (const o of G.obs) drawObs(o);
+  for (const it of G.items) drawItem(it);
+  drawGate();
+  drawPlayer();
+  for (const p of G.parts) {
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.k === "dot") { ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = a; ctx.font = "bold 14px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(11,61,48,.8)"; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = "#f3d98a"; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1; }
+  }
+  if (G.mode !== "start") drawHUD();
+  if (G.flash > 0) { ctx.fillStyle = "rgba(255,255,255," + (G.flash * 1.4) + ")"; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ---------- DOM wiring ---------- */
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const v = T[LANG][el.getAttribute("data-i18n")];
+    if (typeof v === "string") el.textContent = v;
+  });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  document.querySelectorAll("[data-act='sfx']").forEach((b) => {
+    b.textContent = "SFX " + (G.sfx ? "on" : "off");
+    b.setAttribute("aria-pressed", String(G.sfx));
+  });
+  const chip = $("bestChip");
+  chip.hidden = !(G.best > 0);
+  if (G.best > 0) chip.textContent = tr("bestChip")(G.best);
+  if (G.quiz && !$("ovQuiz").hidden) renderQuiz();
+  if (!$("ovEnd").hidden) $("eQuiz").textContent = tr("quizTotal")(G.quizCorrect, CPS.length);
+  document.title = LANG === "ko" ? "순례길 러너 · Pilgrim's Road" : "Pilgrim's Road · 순례길 러너";
+}
+function renderQuiz() {
+  const Q = G.quiz; if (!Q) return;
+  const q = Q.q;
+  $("cpTitle").textContent = tr("cp") + " " + (Q.idx + 1) + " / " + CPS.length;
+  $("qText").textContent = q.q[LANG];
+  const box = $("qChoices"); box.innerHTML = "";
+  q.choices[LANG].forEach((label, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice";
+    const k = document.createElement("span"); k.className = "k"; k.textContent = KEYS[i];
+    const s = document.createElement("span"); s.textContent = label;
+    b.appendChild(k); b.appendChild(s);
+    if (Q.answered) {
+      b.disabled = true;
+      if (i === q.answer) b.classList.add("correct");
+      else if (i === Q.pick) b.classList.add("wrong");
+      else b.classList.add("dim");
+    } else b.addEventListener("click", () => answerQuiz(i));
+    box.appendChild(b);
+  });
+  $("qFb").hidden = !Q.answered;
+  $("qNext").hidden = !Q.answered;
+  if (Q.answered) {
+    const ok = Q.pick === q.answer;
+    $("qVerdict").textContent = ok ? tr("right") : tr("wrong");
+    $("qVerdict").className = "verdict " + (ok ? "ok" : "no");
+    $("qReward").textContent = tr({ shield: "rwShield", life: "rwLife", bonus: "rwBonus", none: "rwNone" }[Q.reward]);
+    $("qQuote").textContent = tr("src") + q.sourceName[LANG] + " — " + q.quote;
+    const links = $("qLinks"); links.innerHTML = "";
+    q.links.forEach((l) => {
+      const a = document.createElement("a");
+      a.href = l.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = l.label;
+      links.appendChild(a);
+    });
+  }
+}
+function setLang(l) {
+  LANG = l === "en" ? "en" : "ko";
+  try { localStorage.setItem("iq-lang", LANG); } catch (e) {}
+  applyLang();
+}
+
+frame.addEventListener("click", (e) => {
+  const lg = e.target.closest("[data-lang]");
+  if (lg) { setLang(lg.dataset.lang); return; }
+  if (e.target.closest("[data-act='sfx']")) { G.sfx = !G.sfx; applyLang(); if (G.sfx) tone(520, 640, 0.08, 0.04); return; }
+});
+frame.addEventListener("pointerdown", (e) => {
+  if (G.mode !== "play") return;
+  e.preventDefault();
+  jump();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    if (G.mode === "play") { e.preventDefault(); jump(); }
+  }
+});
+$("btnStart").addEventListener("click", reset);
+$("btnReplay").addEventListener("click", reset);
+$("btnAgain").addEventListener("click", reset);
+$("qNext").addEventListener("click", continueQuiz);
+window.addEventListener("resize", resize);
+
+/* ---------- loop + test hooks ---------- */
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!document.hidden && !DBG.manual) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+window.JR = {
+  G, DBG, QUESTIONS, CPS, TOTAL, update, render, jump, reset, answerQuiz, continueQuiz, addObs, addItem, hit,
+  advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { update(1 / 60); if (G.mode !== "play" && G.mode !== "ending") break; } render(); },
+  setLang
+};
+
+resize();
+applyLang();
+showOv("ovStart");
+requestAnimationFrame(loop);
+})();
+</script>
+
+<script>
+  // Register the service worker when served over http(s); skipped for local file:// opens.
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("../sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
