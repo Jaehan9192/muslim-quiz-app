@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3d30">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="이슬람 퀴즈">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <title>Islamic Quiz · 이슬람 퀴즈</title>
+  <style>
+    :root {
+      --bg: #f3ead6;
+      --bg-deep: #0a2f26;
+      --green: #145c45;
+      --green-dark: #0b3d30;
+      --green-mid: #1a6b52;
+      --green-soft: #e6f2ec;
+      --gold: #c6a04a;
+      --gold-bright: #e4c878;
+      --gold-deep: #8f6f28;
+      --cream: #fffaf0;
+      --card: #fffcf6;
+      --text: #142823;
+      --muted: #5a6d66;
+      --line: rgba(198, 160, 74, 0.35);
+      --wrong: #9a2f2f;
+      --wrong-bg: #f8e8e6;
+      --shadow: 0 10px 30px rgba(10, 47, 38, 0.12);
+      --radius: 18px;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg-deep);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at top, rgba(228, 200, 120, 0.12), transparent 50%),
+        var(--bg-deep);
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background:
+        linear-gradient(180deg, rgba(255,250,240,0.5), transparent 18%),
+        var(--pattern),
+        var(--bg);
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cpath fill='none' stroke='%23c6a04a' stroke-opacity='0.13' stroke-width='0.8' d='M36 8 L40 28 L60 32 L40 36 L36 56 L32 36 L12 32 L32 28 Z'/%3E%3C/svg%3E");
+    }
+
+    header.appbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(12px + var(--safe-t)) 16px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: linear-gradient(180deg, #f3ead6 70%, rgba(243,234,214,0));
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+    .medallion { width: 36px; height: 36px; flex-shrink: 0; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-text strong { font-size: 14px; color: var(--green-dark); letter-spacing: 0.02em; }
+    .brand-text span { font-size: 11px; color: var(--muted); }
+
+    .lang-toggle {
+      display: flex;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.8);
+    }
+    .lang-toggle button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .lang-toggle button[aria-pressed="true"] {
+      background: var(--green-dark);
+      color: var(--gold-bright);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 18px calc(20px + var(--safe-b));
+    }
+
+    .screen { display: none; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    .start {
+      align-items: center;
+      text-align: center;
+      justify-content: flex-start;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    .bismillah {
+      font-family: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif;
+      color: #5a3e10;
+      font-size: 20px;
+      line-height: 1.6;
+      direction: rtl;
+    }
+    .hero-mark { width: 72px; height: 72px; margin: 0 0 2px; }
+    .start h1 {
+      font-size: 26px;
+      color: var(--green-dark);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+    }
+    .start .lead {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 34ch;
+    }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 2px 0 4px;
+    }
+    .pill {
+      border: 1px solid var(--line);
+      background: var(--cream);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .disclaimer {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 38ch;
+      margin-top: 6px;
+    }
+
+    .menu {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .menu-card {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      padding: 13px 14px;
+      min-height: 58px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+    }
+    .menu-card:active { transform: scale(0.99); }
+    .menu-card.primary {
+      background: linear-gradient(180deg, #1a6b52, var(--green-dark));
+      color: #fff8e8;
+      border-color: rgba(228, 200, 120, 0.35);
+    }
+    .menu-card .ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      background: var(--green-soft);
+      color: var(--green-dark);
+    }
+    .menu-card.primary .ico {
+      background: rgba(228, 200, 120, 0.18);
+      color: var(--gold-bright);
+    }
+    .menu-card .txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .menu-card strong { font-size: 15px; font-weight: 800; }
+    .menu-card span { font-size: 12px; opacity: 0.82; line-height: 1.35; }
+    a.menu-card { text-decoration: none; }
+    .menu-card.subtle {
+      box-shadow: none;
+      background: var(--cream);
+      min-height: 52px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      border-radius: 14px;
+      padding: 15px 18px;
+      min-height: 52px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(180deg, #1a6b52, var(--green-dark));
+      color: #fff8e8;
+      box-shadow: 0 8px 18px rgba(11, 61, 48, 0.28);
+      border: 1px solid rgba(228, 200, 120, 0.35);
+    }
+    .btn-ghost {
+      background: var(--cream);
+      color: var(--green-dark);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #e4c878, #c6a04a);
+      color: var(--green-dark);
+      border: 1px solid #8f6f28;
+    }
+    .btn-row { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 8px; }
+
+    .setup, .handoff {
+      align-items: stretch;
+      text-align: left;
+      justify-content: flex-start;
+      gap: 12px;
+      padding-top: 8px;
+    }
+    .setup h2, .handoff h2, .intro h2 {
+      font-size: 22px;
+      color: var(--green-dark);
+      text-align: center;
+    }
+    .setup .lead, .handoff .lead, .intro .lead {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: center;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; margin: 0 auto; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--green-dark); }
+    .field input {
+      font: inherit;
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: var(--cream);
+      color: var(--text);
+      min-height: 48px;
+    }
+    .field input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .setup .btn-row { margin: 8px auto 0; }
+
+    .handoff, .intro {
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+    }
+    .handoff-name {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--green-dark);
+      line-height: 1.15;
+    }
+    .vs-chip {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .progress-wrap { margin: 4px 0 12px; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .bar {
+      height: 8px;
+      background: rgba(11, 61, 48, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+      border-radius: inherit;
+      transition: width 0.35s ease;
+    }
+
+    .turn-banner, .timer-wrap { display: none; }
+    .turn-banner.show, .timer-wrap.show { display: flex; }
+    .turn-banner {
+      align-items: center;
+      justify-content: space-between;
+      background: var(--green-dark);
+      color: #fff8e8;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .turn-banner .pts { color: var(--gold-bright); }
+    .timer-wrap {
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .timer-wrap .bar { flex: 1; height: 10px; }
+    .timer-wrap .bar > i {
+      background: linear-gradient(90deg, var(--gold), var(--green));
+      transition: none;
+    }
+    .timer-wrap.low .bar > i { background: var(--wrong); }
+    #timerText {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: var(--green-dark);
+      min-width: 2ch;
+    }
+
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px 16px;
+      margin-bottom: 14px;
+    }
+    .diff {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+      background: #f4e8c6;
+      border-radius: 999px;
+      padding: 3px 8px;
+      margin-bottom: 10px;
+    }
+    .question {
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--green-dark);
+      font-weight: 650;
+    }
+
+    .choices { display: flex; flex-direction: column; gap: 10px; }
+    .choice {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      font-size: 15px;
+      line-height: 1.4;
+      background: var(--cream);
+      color: var(--text);
+      border: 1.5px solid rgba(20, 40, 35, 0.12);
+      border-radius: 14px;
+      padding: 13px 12px;
+      min-height: 54px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .choice:active { transform: scale(0.99); }
+    .choice .key {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--green-soft);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+    .choice[disabled] { cursor: default; }
+    .choice.correct { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); }
+    .choice.correct .key { background: var(--green); color: #fff8e8; }
+    .choice.wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+    .choice.wrong .key { background: var(--wrong); color: #fff; }
+    .choice.dim { opacity: 0.55; }
+    .choice.picked { border-color: var(--gold-deep); box-shadow: 0 0 0 2px rgba(198, 160, 74, 0.25); }
+
+    .feedback {
+      display: none;
+      margin-top: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .feedback.show { display: block; animation: rise 0.28s ease; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .verdict { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+    .verdict.ok { color: var(--green); }
+    .verdict.no { color: var(--wrong); }
+    .quote {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+      border-left: 3px solid var(--gold);
+      padding-left: 10px;
+      margin: 8px 0 10px;
+    }
+    .source-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .source-links a {
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 1px solid var(--gold);
+      padding-bottom: 1px;
+    }
+    .battle-recap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .battle-recap.show { display: flex; }
+    .battle-recap .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .battle-recap .ok { color: var(--green); }
+    .battle-recap .no { color: var(--wrong); }
+
+    .next-row {
+      margin-top: auto;
+      padding-top: 16px;
+      display: none;
+    }
+    .next-row.show { display: flex; justify-content: center; }
+    .next-row .btn { max-width: none; }
+
+    .result {
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+    .ring-wrap { position: relative; width: 160px; height: 160px; margin-bottom: 4px; }
+    .ring-wrap.svg-hidden, .ring-wrap.hidden { display: none; }
+    .ring-wrap svg { width: 160px; height: 160px; transform: rotate(-90deg); }
+    .ring-wrap .score-num {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--green-dark);
+    }
+    .ring-wrap .score-num b { font-size: 36px; line-height: 1; }
+    .ring-wrap .score-num span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .result h2 { font-size: 26px; color: var(--green-dark); }
+    .result .blurb { color: var(--muted); font-size: 15px; max-width: 32ch; line-height: 1.5; }
+    .actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 8px; }
+
+    .duel-scores {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+      gap: 10px;
+    }
+    .duel-scores.show { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; }
+    .duel-card {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 8px;
+    }
+    .duel-card.win { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(198, 160, 74, 0.25); }
+    .duel-card b { display: block; font-size: 22px; color: var(--green-dark); }
+    .duel-card span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 700; }
+    .duel-vs { align-self: center; font-weight: 800; color: var(--gold-deep); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + var(--safe-b));
+      transform: translateX(-50%) translateY(12px);
+      background: var(--green-dark);
+      color: #fff8e8;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #confetti {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 6;
+    }
+    #confetti i {
+      position: absolute;
+      top: -14px;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      to { transform: translateY(110vh) translateX(var(--x)) rotate(520deg); opacity: 0.15; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .choice, .bar > i, .feedback, .toast { transition: none; animation: none; }
+      #confetti { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="phone">
+      <div id="confetti" aria-hidden="true"></div>
+      <header class="appbar">
+        <button type="button" class="brand" id="btnBrand" aria-label="Home">
+          <svg class="medallion" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="#0b3d30" stroke="#c6a04a" stroke-width="2"/>
+            <path fill="#e4c878" d="M32 8 L35.2 24.2 L52 27.2 L35.2 30.2 L32 46.4 L28.8 30.2 L12 27.2 L28.8 24.2 Z"/>
+            <circle cx="32" cy="27.2" r="4.2" fill="#0b3d30"/>
+          </svg>
+          <div class="brand-text">
+            <strong data-i18n="brand">이슬람 퀴즈</strong>
+            <span data-i18n="brandSub">무료 · 퀴즈 + 게임</span>
+          </div>
+        </button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" id="btnKo" aria-pressed="true">한글</button>
+          <button type="button" id="btnEn" aria-pressed="false">EN</button>
+        </div>
+      </header>
+
+      <main>
+        <section id="screen-home" class="screen start active">
+          <p class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+          <svg class="hero-mark" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="56" fill="#0b3d30" stroke="#e4c878" stroke-width="3"/>
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#c6a04a" stroke-width="1"/>
+            <path fill="#e4c878" d="M60 14 L65.6 42.4 L94 48 L65.6 53.6 L60 82 L54.4 53.6 L26 48 L54.4 42.4 Z"/>
+            <circle cx="60" cy="48" r="7" fill="#0b3d30"/>
+          </svg>
+          <h1 data-i18n="title">이슬람 퀴즈</h1>
+          <p class="lead" data-i18n="lead">혼자 풀거나, 같은 폰에서 1:1로 대결하세요. 앱은 무료입니다.</p>
+          <div class="meta-pills">
+            <span class="pill" data-i18n="pill1">20문항 · 초급–중급</span>
+            <span class="pill" data-i18n="pill2">오프라인 가능</span>
+          </div>
+          <div class="menu">
+            <button type="button" class="menu-card primary" id="btnSolo">
+              <span class="ico" aria-hidden="true">1</span>
+              <span class="txt"><strong data-i18n="menuSolo">혼자 풀기</strong><span data-i18n="menuSoloSub">20문항, 내 페이스로</span></span>
+            </button>
+            <button type="button" class="menu-card" id="btnBattle">
+              <span class="ico" aria-hidden="true">2</span>
+              <span class="txt"><strong data-i18n="menuBattle">2인 대결</strong><span data-i18n="menuBattleSub">같은 폰으로 주고받기</span></span>
+            </button>
+            <button type="button" class="menu-card" id="btnChallenge">
+              <span class="ico" aria-hidden="true">↗</span>
+              <span class="txt"><strong data-i18n="menuChallenge">친구에게 도전</strong><span data-i18n="menuChallengeSub">같은 10문제로 링크 보내기</span></span>
+            </button>
+            <a class="menu-card" id="btnRun" href="jump-game/index.html">
+              <span class="ico" aria-hidden="true">▶</span>
+              <span class="txt"><strong data-i18n="menuRun">순례길 러너 (게임)</strong><span data-i18n="menuRunSub">점프하며 걷는 길, 중간에 퀴즈</span></span>
+            </a>
+            <button type="button" class="menu-card subtle" id="btnDaily">
+              <span class="ico" aria-hidden="true">☀</span>
+              <span class="txt"><strong data-i18n="menuDaily">오늘의 퀴즈</strong><span data-i18n="menuDailySub">날짜로 고른 5문항</span></span>
+            </button>
+          </div>
+          <p class="disclaimer" data-i18n="disclaimer">문항은 quran.com · sunnah.com에서 확인한 초안입니다. 파트와가 아닙니다.</p>
+        </section>
+
+        <section id="screen-setup-battle" class="screen setup">
+          <h2 data-i18n="battleSetupTitle">2인 대결</h2>
+          <p class="lead" data-i18n="battleSetupLead">같은 10문제를 답을 가린 채 번갈아 풉니다. 문제당 10초, 빨리 맞히면 보너스 점수가 붙습니다.</p>
+          <div class="field">
+            <label for="nameP1" data-i18n="labelP1">1번 플레이어</label>
+            <input id="nameP1" type="text" maxlength="24" value="Daud" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="nameP2" data-i18n="labelP2">2번 플레이어</label>
+            <input id="nameP2" type="text" maxlength="24" value="Nastya" autocomplete="off">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnBattleStart" data-i18n="startBattle">대결 시작</button>
+            <button type="button" class="btn btn-ghost" id="btnBattleCancel" data-i18n="back">홈으로</button>
+          </div>
+        </section>
+
+        <section id="screen-setup-challenge" class="screen setup">
+          <h2 data-i18n="chSetupTitle">친구에게 도전</h2>
+          <p class="lead" data-i18n="chSetupLead">먼저 같은 10문제를 풀고, 점수가 담긴 링크를 보내세요. 친구는 같은 문제를 받습니다.</p>
+          <div class="field">
+            <label for="nameMe" data-i18n="labelMe">내 이름</label>
+            <input id="nameMe" type="text" maxlength="24" value="Daud" autocomplete="off">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnChStart" data-i18n="startChallenge">도전 문제 풀기</button>
+            <button type="button" class="btn btn-ghost" id="btnChCancel" data-i18n="back">홈으로</button>
+          </div>
+        </section>
+
+        <section id="screen-challenge-intro" class="screen intro handoff">
+          <span class="vs-chip" id="introChip"></span>
+          <h2 id="introTitle"></h2>
+          <p class="lead" id="introLead"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnChAccept" data-i18n="acceptChallenge">도전 받기</button>
+            <button type="button" class="btn btn-ghost" id="btnChDecline" data-i18n="back">홈으로</button>
+          </div>
+        </section>
+
+        <section id="screen-handoff" class="screen handoff">
+          <p class="lead" id="handoffHint" data-i18n="lookAway">상대는 잠시 고개를 돌려 주세요.</p>
+          <p class="handoff-name" id="handoffName">Daud</p>
+          <p class="lead" id="handoffSub"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnHandoffGo" data-i18n="imReady">준비됐어요</button>
+          </div>
+        </section>
+
+        <section id="screen-quiz" class="screen">
+          <div class="turn-banner" id="turnBanner">
+            <span id="turnName">Daud</span>
+            <span class="pts" id="battleScores">0 – 0</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="progressText">1 / 20</span>
+              <span id="liveScore">0</span>
+            </div>
+            <div class="bar" aria-hidden="true"><i id="progressBar"></i></div>
+          </div>
+          <div class="timer-wrap" id="timerWrap">
+            <div class="bar" aria-hidden="true"><i id="timerBar"></i></div>
+            <span id="timerText">10</span>
+          </div>
+          <article class="q-card">
+            <div class="diff" id="diffLabel"></div>
+            <h2 class="question" id="questionText"></h2>
+          </article>
+          <div class="choices" id="choices" role="group"></div>
+          <div class="feedback" id="feedback" hidden>
+            <div class="battle-recap" id="battleRecap"></div>
+            <p class="verdict" id="verdict"></p>
+            <p class="quote" id="quote"></p>
+            <div class="source-links" id="sourceLinks"></div>
+          </div>
+          <div class="next-row" id="nextRow">
+            <button type="button" class="btn btn-primary" id="btnNext" data-i18n="next">다음</button>
+          </div>
+        </section>
+
+        <section id="screen-result" class="screen result">
+          <div class="ring-wrap" id="ringWrap" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#e8dcc0" stroke-width="8"/>
+              <circle id="scoreRing" cx="60" cy="60" r="52" fill="none" stroke="#c6a04a" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+            </svg>
+            <div class="score-num">
+              <b id="scoreValue">0</b>
+              <span id="scoreDenom">/ 20</span>
+            </div>
+          </div>
+          <div class="duel-scores" id="duelScores">
+            <div class="duel-card" id="duelCard1"><b id="duelPts1">0</b><span id="duelName1">Daud</span></div>
+            <div class="duel-vs">VS</div>
+            <div class="duel-card" id="duelCard2"><b id="duelPts2">0</b><span id="duelName2">Nastya</span></div>
+          </div>
+          <h2 id="resultTitle"></h2>
+          <p class="blurb" id="resultBlurb"></p>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" id="btnShare" data-i18n="share">결과 공유하기</button>
+            <button type="button" class="btn btn-gold" id="btnCopyLink" hidden data-i18n="copyLink">도전 링크 복사</button>
+            <a class="btn btn-gold" id="ctaForm" href="#replace-with-google-form-or-tally" data-i18n="cta">출시 소식 받기</a>
+            <button type="button" class="btn btn-ghost" id="btnRetry" data-i18n="retry">다시 풀기</button>
+            <button type="button" class="btn btn-ghost" id="btnHome" data-i18n="back">홈으로</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1, level: "beginner", answer: 2,
+        q: { ko: "히라 동굴에서 예언자 무함마드 ﷺ께 내린 첫 쿠란 계시의 시작 단어는 무엇이었나요?", en: "The first Qur’anic words revealed to Prophet Muhammad ﷺ in the cave of Hira began with which command?" },
+        choices: {
+          ko: ["기도하라", "쓰라", "읽어라 / 낭송하라 (Iqra)", "단식하라"],
+          en: ["Pray", "Write", "Read / Recite (Iqra)", "Fast"]
+        },
+        sourceName: { ko: "사히흐 알-부카리 3 · 쿠란 96:1", en: "Sahih al-Bukhari 3 · Qur’an 96:1" },
+        quote: "Read, O Prophet, in the Name of your Lord Who created—",
+        links: [
+          { label: "sunnah.com/bukhari:3", href: "https://sunnah.com/bukhari:3" },
+          { label: "quran.com/96/1", href: "https://quran.com/96/1" }
+        ]
+      },
+      {
+        id: 2, level: "beginner", answer: 1,
+        q: { ko: "쿠란은 어느 달에 내려졌다고 하나요?", en: "In which month does the Qur’an say it was revealed?" },
+        choices: {
+          ko: ["무하람", "라마단", "둘 히자", "샤왈"],
+          en: ["Muharram", "Ramadan", "Dhul-Hijjah", "Shawwal"]
+        },
+        sourceName: { ko: "쿠란 2:185", en: "Qur’an 2:185" },
+        quote: "Ramadan is the month in which the Quran was revealed as a guide for humanity…",
+        links: [{ label: "quran.com/2/185", href: "https://quran.com/2/185" }]
+      },
+      {
+        id: 3, level: "beginner", answer: 2,
+        q: { ko: "쿠란에 따르면 라이라툴 카드르(권능의 밤)는 몇 달보다 더 나은가요?", en: "According to the Qur’an, Laylat al-Qadr (the Night of Decree / Night of Glory) is better than how many months?" },
+        choices: {
+          ko: ["10개월", "100개월", "1,000개월", "10,000개월"],
+          en: ["10 months", "100 months", "1,000 months", "10,000 months"]
+        },
+        sourceName: { ko: "쿠란 97:3", en: "Qur’an 97:3" },
+        quote: "The Night of Glory is better than a thousand months.",
+        links: [{ label: "quran.com/97/3", href: "https://quran.com/97/3" }]
+      },
+      {
+        id: 4, level: "beginner", answer: 2,
+        q: { ko: "이븐 우마르가 전한 사히흐 알-부카리 하디스에서, 예언자 ﷺ께서는 이슬람이 몇 가지 위에 세워졌다고 하셨나요?", en: "In the hadith of Ibn Umar in Sahih al-Bukhari, the Prophet ﷺ said Islam is built on how many pillars?" },
+        choices: { ko: ["3", "4", "5", "7"], en: ["3", "4", "5", "7"] },
+        sourceName: { ko: "사히흐 알-부카리 8", en: "Sahih al-Bukhari 8" },
+        quote: "Islam is based on (the following) five (principles): testimony of faith, prayer, zakat, Hajj, and fasting in Ramadan.",
+        links: [{ label: "sunnah.com/bukhari:8", href: "https://sunnah.com/bukhari:8" }]
+      },
+      {
+        id: 5, level: "beginner", answer: 2,
+        q: { ko: "수라 알-이클라스(112:1)에서 알라께서는 당신 자신을 어떻게 말씀하시나요?", en: "In Surah Al-Ikhlas (112:1), Allah tells the Prophet ﷺ to say that He is:" },
+        choices: {
+          ko: ["셋이다", "아들이 필요하다", "한 분이시다 (Ahad)", "피조물과 같다"],
+          en: ["Three", "In need of a son", "One (Ahad)", "Like His creation"]
+        },
+        sourceName: { ko: "쿠란 112:1", en: "Qur’an 112:1" },
+        quote: "Say, O Prophet, “He is Allah—One and Indivisible.”",
+        links: [{ label: "quran.com/112/1", href: "https://quran.com/112/1" }]
+      },
+      {
+        id: 6, level: "beginner", answer: 1,
+        q: { ko: "쿠란 33:40은 예언자 무함마드 ﷺ를 무엇이라고 하나요?", en: "In Qur’an 33:40, Prophet Muhammad ﷺ is described as the Messenger of Allah and:" },
+        choices: {
+          ko: ["모든 신자의 아버지", "예언자들의 인장(마지막 예언자)", "앞으로 올 많은 예언자 중 한 분", "천사"],
+          en: ["The father of all believers", "The seal of the prophets", "One of many remaining prophets to come", "An angel"]
+        },
+        sourceName: { ko: "쿠란 33:40", en: "Qur’an 33:40" },
+        quote: "Muhammad is not the father of any of your men, but is the Messenger of Allah and the seal of the prophets.",
+        links: [{ label: "quran.com/33/40", href: "https://quran.com/33/40" }]
+      },
+      {
+        id: 7, level: "beginner", answer: 2,
+        q: { ko: "쿠란 94:5의 말씀은 무엇인가요?", en: "Qur’an 94:5 says: “So, surely with hardship comes ___.”" },
+        choices: {
+          ko: ["두려움", "재물", "쉬움", "침묵"],
+          en: ["fear", "wealth", "ease", "silence"]
+        },
+        sourceName: { ko: "쿠란 94:5", en: "Qur’an 94:5" },
+        quote: "So, surely with hardship comes ease.",
+        links: [{ label: "quran.com/94/5", href: "https://quran.com/94/5" }]
+      },
+      {
+        id: 8, level: "beginner", answer: 1,
+        q: { ko: "쿠란 17:23에서 알라께서는 부모님이 연로하셨을 때, 그분들에게 어떤 말도 하지 말라고 하셨나요?", en: "In Qur’an 17:23, Allah commands us to honour our parents and never say even this to them when they are old:" },
+        choices: {
+          ko: ["“기다려”", "“윽” (uff)", "“좋은 아침”", "“인샤알라”"],
+          en: ["“Wait”", "“Ugh” (uff)", "“Good morning”", "“InshaAllah”"]
+        },
+        sourceName: { ko: "쿠란 17:23", en: "Qur’an 17:23" },
+        quote: "…never say to them even ‘ugh,’ nor yell at them. Rather, address them respectfully.",
+        links: [{ label: "quran.com/17/23", href: "https://quran.com/17/23" }]
+      },
+      {
+        id: 9, level: "beginner", answer: 2,
+        q: { ko: "사히흐 알-부카리의 첫 하디스에서, 예언자 ﷺ께서는 행위의 보상이 무엇에 달렸다고 하셨나요?", en: "In the first hadith of Sahih al-Bukhari, the Prophet ﷺ said the reward of deeds depends upon:" },
+        choices: {
+          ko: ["얼마나 많은 사람이 보는지", "얼마나 오래 걸리는지", "의도", "얼마나 돈을 쓰는지"],
+          en: ["how many people see them", "how long they take", "the intentions", "how much money is spent"]
+        },
+        sourceName: { ko: "사히흐 알-부카리 1", en: "Sahih al-Bukhari 1" },
+        quote: "The reward of deeds depends upon the intentions and every person will get the reward according to what he has intended.",
+        links: [{ label: "sunnah.com/bukhari:1", href: "https://sunnah.com/bukhari:1" }]
+      },
+      {
+        id: 10, level: "beginner", answer: 1,
+        q: { ko: "쿠란 2:152에서 알라께서는 무엇이라고 하셨나요?", en: "In Qur’an 2:152, Allah says: “Remember Me; I will ___.”" },
+        choices: {
+          ko: ["더 시험하겠다", "너희를 기억하겠다", "기도를 늦추겠다", "부유하게 해 주겠다"],
+          en: ["test you more", "remember you", "delay your prayer", "make you rich"]
+        },
+        sourceName: { ko: "쿠란 2:152", en: "Qur’an 2:152" },
+        quote: "Remember Me; I will remember you. And thank Me, and never be ungrateful.",
+        links: [{ label: "quran.com/2/152", href: "https://quran.com/2/152" }]
+      },
+      {
+        id: 11, level: "beginner", answer: 1,
+        q: { ko: "쿠란 40:60에서 주님께서는 무엇이라고 알리셨나요?", en: "In Qur’an 40:60, your Lord has proclaimed:" },
+        choices: {
+          ko: ["“한 번만 구하라.”", "“나에게 기도하라. 내가 응답하겠다.”", "“두아를 하지 마라.”", "“예언자만 나를 부를 수 있다.”"],
+          en: ["“Ask only once.”", "“Call upon Me, I will respond to you.”", "“Do not make du’a.”", "“Only prophets may call upon Me.”"]
+        },
+        sourceName: { ko: "쿠란 40:60", en: "Qur’an 40:60" },
+        quote: "Your Lord has proclaimed, “Call upon Me, I will respond to you.”",
+        links: [{ label: "quran.com/40/60", href: "https://quran.com/40/60" }]
+      },
+      {
+        id: 12, level: "beginner", answer: 3,
+        q: { ko: "쿠란 49:13에 따르면, 알라 앞에서 가장 고귀한 사람은 누구인가요?", en: "According to Qur’an 49:13, the most noble of you in the sight of Allah is:" },
+        choices: {
+          ko: ["가장 부유한 사람", "팔로워가 가장 많은 사람", "유명한 부족 출신", "가장 경외하는(타크와가 많은) 사람"],
+          en: ["the richest", "the one with the most followers", "the one from a famous tribe", "the most righteous (the one with most taqwa)"]
+        },
+        sourceName: { ko: "쿠란 49:13", en: "Qur’an 49:13" },
+        quote: "Surely the most noble of you in the sight of Allah is the most righteous among you.",
+        links: [{ label: "quran.com/49/13", href: "https://quran.com/49/13" }]
+      },
+      {
+        id: 13, level: "medium", answer: 2,
+        q: { ko: "쿠란 49:12은 뒷말하기(기브)를 무엇에 비유하나요?", en: "In Qur’an 49:12, backbiting is compared to:" },
+        choices: {
+          ko: ["물을 낭비하는 것", "약속을 어기는 것", "죽은 형제의 살을 먹는 것", "기도를 자고 놓치는 것"],
+          en: ["wasting water", "breaking a promise", "eating the flesh of your dead brother", "sleeping through prayer"]
+        },
+        sourceName: { ko: "쿠란 49:12", en: "Qur’an 49:12" },
+        quote: "Would any of you like to eat the flesh of their dead brother? You would despise that!",
+        links: [{ label: "quran.com/49/12", href: "https://quran.com/49/12" }]
+      },
+      {
+        id: 14, level: "medium", answer: 2,
+        q: { ko: "쿠란 17:1에 따르면, 알라께서는 그분의 종을 밤에 성스러운 모스크(마스지드 알-하람)에서 어디로 데려가셨나요?", en: "According to Qur’an 17:1, Allah took His servant by night from the Sacred Mosque (al-Masjid al-Haram) to:" },
+        choices: {
+          ko: ["히라 동굴", "시나이 산", "가장 먼 모스크 (알-마스지드 알-악사)", "개미 골짜기"],
+          en: ["the cave of Hira", "Mount Sinai", "the Farthest Mosque (al-Masjid al-Aqsa)", "the valley of ants"]
+        },
+        sourceName: { ko: "쿠란 17:1", en: "Qur’an 17:1" },
+        quote: "Glory be to the One Who took His servant by night from the Sacred Mosque to the Farthest Mosque whose surroundings We have blessed…",
+        links: [{ label: "quran.com/17/1", href: "https://quran.com/17/1" }]
+      },
+      {
+        id: 15, level: "medium", answer: 2,
+        q: { ko: "쿠란 29:14에 따르면, 누흐(노아) ﷺ는 백성 가운데 얼마나 머물렀나요?", en: "According to Qur’an 29:14, how long did Prophet Nuh (Noah) ﷺ remain among his people?" },
+        choices: {
+          ko: ["40년", "100년", "천 년에서 오십 년을 뺀 기간 (950년)", "정확히 1,000년"],
+          en: ["40 years", "100 years", "A thousand years less fifty (950 years)", "Exactly 1,000 years"]
+        },
+        sourceName: { ko: "쿠란 29:14", en: "Qur’an 29:14" },
+        quote: "Indeed, We sent Noah to his people, and he remained among them for a thousand years, less fifty.",
+        links: [{ label: "quran.com/29/14", href: "https://quran.com/29/14" }]
+      },
+      {
+        id: 16, level: "medium", answer: 1,
+        q: { ko: "쿠란 2:158은 어느 두 언덕을 알라의 상징(샤아이르)이라고 하나요?", en: "Which two hills does Qur’an 2:158 name among the symbols (sha’a’ir) of Allah?" },
+        choices: {
+          ko: ["우후드와 후나인", "사파와 마르와", "시나이와 주디", "아라파와 사우르"],
+          en: ["Uhud and Hunayn", "Safa and Marwah", "Sinai and Judi", "Arafah and Thawr"]
+        },
+        sourceName: { ko: "쿠란 2:158", en: "Qur’an 2:158" },
+        quote: "Indeed, the hills of Safa and Marwah are among the symbols of Allah.",
+        links: [{ label: "quran.com/2/158", href: "https://quran.com/2/158" }]
+      },
+      {
+        id: 17, level: "medium", answer: 2,
+        q: { ko: "백성이 이브라힘 ﷺ을 불에 던지려 할 때, 알라께서는 불에게 무엇이라고 명하셨나요? (쿠란 21:69)", en: "When his people moved to throw Ibrahim (Abraham) ﷺ into the fire, what did Allah order the fire to be? (Qur’an 21:69)" },
+        choices: {
+          ko: ["“연기와 재가 되어라.”", "“전보다 더 뜨거워져라.”", "“이브라힘에게 시원하고 안전한 불이 되어라.”", "“과일 정원이 되어라.”"],
+          en: ["“Be smoke and ash.”", "“Be hotter than before.”", "“Be cool and safe for Abraham.”", "“Be a garden of fruits.”"]
+        },
+        sourceName: { ko: "쿠란 21:69", en: "Qur’an 21:69" },
+        quote: "We ordered, “O fire! Be cool and safe for Abraham!”",
+        links: [{ label: "quran.com/21/69", href: "https://quran.com/21/69" }]
+      },
+      {
+        id: 18, level: "medium", answer: 2,
+        q: { ko: "쿠란 3:96에 따르면, 인류를 위해 세운 최초의 예배의 집은 어디에 있나요?", en: "According to Qur’an 3:96, the first House of worship established for humanity is the one at:" },
+        choices: {
+          ko: ["마디나", "예루살렘", "밧카 (맛카)", "타이프"],
+          en: ["Madinah", "Jerusalem", "Bakkah (Makkah)", "Ta’if"]
+        },
+        sourceName: { ko: "쿠란 3:96", en: "Qur’an 3:96" },
+        quote: "Surely the first House of worship established for humanity is the one at Bakkah—a blessed sanctuary and a guide for all people.",
+        links: [{ label: "quran.com/3/96", href: "https://quran.com/3/96" }]
+      },
+      {
+        id: 19, level: "medium", answer: 1,
+        q: { ko: "쿠란 12:4에서 예언자 유수프(요셉) ﷺ는 아버지께, 꿈에 몇 개의 별을 보았다고 말하나요?", en: "In Qur’an 12:4, Prophet Yusuf (Joseph) ﷺ told his father he dreamed of how many stars?" },
+        choices: {
+          ko: ["7개", "11개", "12개", "40개"],
+          en: ["7", "11", "12", "40"]
+        },
+        sourceName: { ko: "쿠란 12:4", en: "Qur’an 12:4" },
+        quote: "Indeed I dreamt of eleven stars, and the sun, and the moon—I saw them prostrating to me!",
+        links: [{ label: "quran.com/12/4", href: "https://quran.com/12/4" }]
+      },
+      {
+        id: 20, level: "medium", answer: 2,
+        q: { ko: "쿠란 37:142에 따르면, 예언자 유누스(요나) ﷺ에게 무슨 일이 일어났나요?", en: "According to Qur’an 37:142, what happened to Prophet Yunus (Jonah) ﷺ?" },
+        choices: {
+          ko: ["하늘로 올려졌다", "지팡이가 뱀이 되었다", "큰 물고기/고래(알-후트)가 그를 삼켰다", "바다가 갈라졌다"],
+          en: ["He was raised to the heavens", "His staff became a serpent", "A whale (al-hut) engulfed him", "The sea was split for him"]
+        },
+        sourceName: { ko: "쿠란 37:142", en: "Qur’an 37:142" },
+        quote: "Then the whale engulfed him while he was blameworthy.",
+        links: [
+          { label: "quran.com/37/142", href: "https://quran.com/37/142" },
+          { label: "quran.com/37/139", href: "https://quran.com/37/139" }
+        ]
+      }
+    ];
+
+    const FORM_URL = "#replace-with-google-form-or-tally";
+    const TIMER_SEC = 10;
+    const BASE_PTS = 100;
+    const KEYS = ["A", "B", "C", "D"];
+
+    const I18N = {
+      ko: {
+        brand: "이슬람 퀴즈",
+        brandSub: "무료 · 퀴즈 + 게임",
+        title: "이슬람 퀴즈",
+        lead: "혼자 풀거나, 같은 폰에서 1:1로 대결하세요. 앱은 무료입니다.",
+        pill1: "20문항 · 초급–중급",
+        pill2: "오프라인 가능",
+        menuSolo: "혼자 풀기",
+        menuSoloSub: "20문항, 내 페이스로",
+        menuBattle: "2인 대결",
+        menuBattleSub: "같은 폰으로 주고받기",
+        menuChallenge: "친구에게 도전",
+        menuChallengeSub: "같은 10문제로 링크 보내기",
+        menuDaily: "오늘의 퀴즈",
+        menuDailySub: "날짜로 고른 5문항",
+        menuRun: "순례길 러너 (게임)",
+        menuRunSub: "점프하며 걷는 길, 중간에 퀴즈",
+        disclaimer: "문항은 quran.com · sunnah.com에서 확인한 초안입니다. 파트와가 아닙니다.",
+        next: "다음",
+        finish: "결과 보기",
+        share: "결과 공유하기",
+        copyLink: "도전 링크 복사",
+        cta: "출시 소식 받기",
+        retry: "다시 풀기",
+        back: "홈으로",
+        startBattle: "대결 시작",
+        startChallenge: "도전 문제 풀기",
+        acceptChallenge: "도전 받기",
+        imReady: "준비됐어요",
+        lookAway: "상대는 잠시 고개를 돌려 주세요.",
+        battleSetupTitle: "2인 대결",
+        battleSetupLead: "같은 10문제를 답을 가린 채 번갈아 풉니다. 문제당 10초, 빨리 맞히면 보너스 점수가 붙습니다.",
+        chSetupTitle: "친구에게 도전",
+        chSetupLead: "먼저 같은 10문제를 풀고, 점수가 담긴 링크를 보내세요. 친구는 같은 문제를 받습니다.",
+        labelP1: "1번 플레이어",
+        labelP2: "2번 플레이어",
+        labelMe: "내 이름",
+        progress: (i, n) => i + " / " + n,
+        scoreLive: (s) => "맞힌 수 " + s,
+        ptsLive: (s) => s + "점",
+        beginner: "초급",
+        medium: "중급",
+        correct: "정답입니다",
+        incorrect: "아쉽지만 오답입니다",
+        timedOut: "시간이 다 됐어요",
+        sourcePrefix: "출처: ",
+        resultGood: "훌륭해요",
+        resultOk: "좋아요",
+        resultMid: "조금 더 익혀 보세요",
+        resultLow: "다시 한번 도전해 보세요",
+        blurbGood: "출처까지 꼼꼼히 보셨다면, 앱에서도 이렇게 배울 수 있어요.",
+        blurbOk: "잘하셨어요. 틀린 문제는 출처를 다시 열어 보면 좋아요.",
+        blurbMid: "괜찮아요. 한 번 더 풀면 더 익숙해질 거예요.",
+        blurbLow: "천천히 다시 풀어 보세요. 매 문제 아래에 출처가 있습니다.",
+        dailyDone: "오늘의 퀴즈",
+        dailyBlurb: (s, n) => "오늘 세트에서 " + s + "/" + n + "개를 맞혔어요. 문제는 날짜마다 바뀝니다.",
+        chYourScore: "도전 점수",
+        chBlurbSend: "이 링크를 보내면 친구가 같은 10문제를 풉니다.",
+        chWin: "도전 성공!",
+        chLose: "아쉽게 졌어요",
+        chTie: "같은 점수예요",
+        chCompare: (mine, name, theirs) => "나는 " + mine + "/10, " + name + "님은 " + theirs + "/10.",
+        introTitle: (name, score) => name + "님이 도전했습니다",
+        introLead: (name, score) => name + "님의 " + score + "/10을 넘어 보세요. 문제는 동일합니다.",
+        handoffSub: (n, total) => "문제 " + n + " / " + total,
+        recapLine: (name, ok, pts) => name + " · " + (ok ? "정답" : "오답") + " · " + pts + "점",
+        ptsEarned: (pts) => pts + "점 획득",
+        winTitle: (name) => name + " 승리!",
+        tieTitle: "무승부!",
+        winBlurb: (a, pa, ca, b, pb, cb) => a + " " + pa + "점 (" + ca + "개 정답)  ·  " + b + " " + pb + "점 (" + cb + "개 정답)",
+        shareSolo: (s, n) => "이슬람 퀴즈에서 " + s + "/" + n + "점을 받았어요!",
+        shareBattle: (w, a, pa, b, pb) => "이슬람 퀴즈 대결: " + a + " " + pa + "점 vs " + b + " " + pb + "점. " + w + "!",
+        shareBattleTie: (a, pa, b, pb) => "이슬람 퀴즈 대결 무승부: " + a + " " + pa + "점 vs " + b + " " + pb + "점.",
+        shareChallenge: (name, s) => name + "님이 이슬람 퀴즈에서 " + s + "/10으로 도전합니다. 같은 문제로 이겨 보세요!",
+        copied: "복사했어요",
+        linkCopied: "도전 링크를 복사했어요",
+        shareFailed: "이 브라우저에서는 공유가 안 돼요. 점수를 복사했습니다.",
+        needNames: "두 이름을 모두 입력해 주세요."
+      },
+      en: {
+        brand: "Islamic Quiz",
+        brandSub: "Free · quiz + games",
+        title: "Islamic Quiz",
+        lead: "Play solo, or a 1-v-1 battle on the same phone. The app is free.",
+        pill1: "20 questions · beginner–medium",
+        pill2: "Works offline",
+        menuSolo: "Solo quiz",
+        menuSoloSub: "All 20 questions, at your pace",
+        menuBattle: "2-player battle",
+        menuBattleSub: "Pass-and-play on this phone",
+        menuChallenge: "Challenge a friend",
+        menuChallengeSub: "Send a link with the same 10 questions",
+        menuDaily: "Daily quiz",
+        menuDailySub: "5 questions seeded by today’s date",
+        menuRun: "Pilgrim’s Road (game)",
+        menuRunSub: "Jump along the road, quizzes on the way",
+        disclaimer: "Draft questions checked against quran.com and sunnah.com. This is not a fatwa.",
+        next: "Next",
+        finish: "See results",
+        share: "Share my score",
+        copyLink: "Copy challenge link",
+        cta: "Get launch updates",
+        retry: "Play again",
+        back: "Home",
+        startBattle: "Start battle",
+        startChallenge: "Play the challenge set",
+        acceptChallenge: "Accept challenge",
+        imReady: "I’m ready",
+        lookAway: "The other player should look away.",
+        battleSetupTitle: "2-player battle",
+        battleSetupLead: "You’ll both get the same 10 questions, with answers hidden until both have played. 10 seconds each, plus a speed bonus for fast correct answers.",
+        chSetupTitle: "Challenge a friend",
+        chSetupLead: "Play a seeded set of 10, then send a link. Your friend gets the same questions.",
+        labelP1: "Player 1",
+        labelP2: "Player 2",
+        labelMe: "Your name",
+        progress: (i, n) => i + " / " + n,
+        scoreLive: (s) => "Correct: " + s,
+        ptsLive: (s) => s + " pts",
+        beginner: "Beginner",
+        medium: "Medium",
+        correct: "Correct",
+        incorrect: "Not quite",
+        timedOut: "Time’s up",
+        sourcePrefix: "Source: ",
+        resultGood: "Excellent",
+        resultOk: "Well done",
+        resultMid: "Keep going",
+        resultLow: "Try once more",
+        blurbGood: "If the sources helped, the future app can work the same way.",
+        blurbOk: "Nice work. Re-open the source links for any misses.",
+        blurbMid: "A solid start. Another round will make these feel familiar.",
+        blurbLow: "Take another pass — each question includes its source.",
+        dailyDone: "Daily quiz",
+        dailyBlurb: (s, n) => "You got " + s + "/" + n + " on today’s set. The questions change each date.",
+        chYourScore: "Challenge score",
+        chBlurbSend: "Send this link and your friend will play the same 10 questions.",
+        chWin: "You won the challenge!",
+        chLose: "So close",
+        chTie: "It’s a tie",
+        chCompare: (mine, name, theirs) => "You scored " + mine + "/10. " + name + " scored " + theirs + "/10.",
+        introTitle: (name, score) => name + " challenged you",
+        introLead: (name, score) => "Beat " + name + "’s " + score + "/10. You’ll get the same questions.",
+        handoffSub: (n, total) => "Question " + n + " of " + total,
+        recapLine: (name, ok, pts) => name + " · " + (ok ? "correct" : "missed") + " · " + pts + " pts",
+        ptsEarned: (pts) => "+" + pts + " points",
+        winTitle: (name) => name + " wins!",
+        tieTitle: "It’s a tie!",
+        winBlurb: (a, pa, ca, b, pb, cb) => a + " " + pa + " pts (" + ca + " correct)  ·  " + b + " " + pb + " pts (" + cb + " correct)",
+        shareSolo: (s, n) => "I scored " + s + "/" + n + " on this Islamic Quiz!",
+        shareBattle: (w, a, pa, b, pb) => "Islamic Quiz battle: " + a + " " + pa + " vs " + b + " " + pb + ". " + w + "!",
+        shareBattleTie: (a, pa, b, pb) => "Islamic Quiz battle ended in a tie: " + a + " " + pa + " vs " + b + " " + pb + ".",
+        shareChallenge: (name, s) => name + " scored " + s + "/10 on an Islamic Quiz and challenged you to beat it!",
+        copied: "Score copied",
+        linkCopied: "Challenge link copied",
+        shareFailed: "Sharing isn’t available here, so the text was copied instead.",
+        needNames: "Please enter both names."
+      }
+    };
+
+    const state = {
+      lang: (localStorage.getItem("iq-lang") === "en") ? "en" : "ko",
+      mode: "home",
+      index: 0,
+      correct: 0,
+      answered: false,
+      deck: [],
+      timed: false,
+      timerId: 0,
+      deadline: 0,
+      remainMs: TIMER_SEC * 1000,
+      name: "Daud",
+      seed: 0,
+      challengeTarget: null,
+      challengerName: "",
+      p1: { name: "Daud", points: 0, correct: 0, pick: -1, pts: 0, ok: false, timeout: false },
+      p2: { name: "Nastya", points: 0, correct: 0, pick: -1, pts: 0, ok: false, timeout: false },
+      battleTurn: 1,
+      battlePhase: "handoff"
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const t = () => I18N[state.lang];
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    function seededDeck(seed, count) {
+      const rng = mulberry32(seed >>> 0);
+      const idx = QUESTIONS.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp;
+      }
+      return idx.slice(0, count).map((i) => QUESTIONS[i]);
+    }
+    function todaySeed() {
+      const d = new Date();
+      return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    }
+    function randSeed() {
+      return (Math.floor(Math.random() * 0x7fffffff) ^ Date.now()) >>> 0;
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function cleanName(v, fallback) {
+      const s = String(v || "").replace(/\s+/g, " ").trim();
+      return s ? s.slice(0, 24) : fallback;
+    }
+
+    function setLang(lang) {
+      state.lang = lang;
+      try { localStorage.setItem("iq-lang", lang); } catch (e) {}
+      document.documentElement.lang = lang === "ko" ? "ko" : "en";
+      $("btnKo").setAttribute("aria-pressed", String(lang === "ko"));
+      $("btnEn").setAttribute("aria-pressed", String(lang === "en"));
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (typeof I18N[lang][key] === "string") el.textContent = I18N[lang][key];
+      });
+      if ($("screen-quiz").classList.contains("active")) renderQuestion(false);
+      if ($("screen-result").classList.contains("active")) renderResult();
+      if ($("screen-challenge-intro").classList.contains("active")) renderChallengeIntro();
+      if ($("screen-handoff").classList.contains("active")) renderHandoff();
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      $(id).classList.add("active");
+      if (id !== "screen-result") clearConfetti();
+      window.scrollTo(0, 0);
+    }
+    function goHome() {
+      stopTimer();
+      state.mode = "home";
+      clearConfetti();
+      if (!parseChallengeHash(location.hash)) {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      }
+      showScreen("screen-home");
+    }
+
+    function parseChallengeHash(hash) {
+      const m = String(hash || "").match(/^#c=1\.(\d+)\.(\d+)\.(.+)$/);
+      if (!m) return null;
+      let name = "Friend";
+      try { name = cleanName(decodeURIComponent(m[3]), "Friend"); }
+      catch (e) { name = cleanName(m[3], "Friend"); }
+      return { seed: Number(m[1]), score: Math.max(0, Math.min(10, Number(m[2]))), name: name };
+    }
+    function challengeURL(seed, score, name) {
+      const base = location.origin !== "null" && location.protocol !== "file:"
+        ? location.origin + location.pathname + location.search
+        : location.href.split("#")[0];
+      return base + "#c=1." + seed + "." + score + "." + encodeURIComponent(name);
+    }
+
+    function startSolo() {
+      stopTimer();
+      state.mode = "solo";
+      state.timed = false;
+      state.deck = QUESTIONS.slice();
+      state.index = 0;
+      state.correct = 0;
+      state.answered = false;
+      showScreen("screen-quiz");
+      renderQuestion(true);
+    }
+    function startDaily() {
+      stopTimer();
+      state.mode = "daily";
+      state.timed = true;
+      state.seed = todaySeed();
+      state.deck = seededDeck(state.seed, 5);
+      state.index = 0;
+      state.correct = 0;
+      state.answered = false;
+      showScreen("screen-quiz");
+      renderQuestion(true);
+    }
+    function startChallengeCreate() {
+      const name = cleanName($("nameMe").value, "Daud");
+      $("nameMe").value = name;
+      stopTimer();
+      state.mode = "challenge";
+      state.timed = true;
+      state.name = name;
+      state.seed = randSeed();
+      state.challengeTarget = null;
+      state.deck = seededDeck(state.seed, 10);
+      state.index = 0;
+      state.correct = 0;
+      state.answered = false;
+      showScreen("screen-quiz");
+      renderQuestion(true);
+    }
+    function startChallengeAccept() {
+      const ch = parseChallengeHash(location.hash);
+      if (!ch) { goHome(); return; }
+      stopTimer();
+      state.mode = "challengee";
+      state.timed = true;
+      state.seed = ch.seed;
+      state.challengeTarget = ch.score;
+      state.challengerName = ch.name;
+      state.deck = seededDeck(ch.seed, 10);
+      state.index = 0;
+      state.correct = 0;
+      state.answered = false;
+      showScreen("screen-quiz");
+      renderQuestion(true);
+    }
+    function startBattle() {
+      const a = cleanName($("nameP1").value, "Daud");
+      const b = cleanName($("nameP2").value, "Nastya");
+      if (!a || !b) { toast(t().needNames); return; }
+      $("nameP1").value = a;
+      $("nameP2").value = b;
+      stopTimer();
+      state.mode = "battle";
+      state.timed = true;
+      state.seed = randSeed();
+      state.deck = seededDeck(state.seed, 10);
+      state.index = 0;
+      state.p1 = { name: a, points: 0, correct: 0, pick: -1, pts: 0, ok: false, timeout: false };
+      state.p2 = { name: b, points: 0, correct: 0, pick: -1, pts: 0, ok: false, timeout: false };
+      state.battleTurn = 1;
+      state.battlePhase = "handoff";
+      showHandoff();
+    }
+
+    function renderChallengeIntro() {
+      const ch = parseChallengeHash(location.hash);
+      if (!ch) { goHome(); return; }
+      $("introChip").textContent = ch.name + "  ·  " + ch.score + "/10";
+      $("introTitle").textContent = t().introTitle(ch.name, ch.score);
+      $("introLead").textContent = t().introLead(ch.name, ch.score);
+    }
+
+    function showHandoff() {
+      stopTimer();
+      state.battlePhase = "handoff";
+      showScreen("screen-handoff");
+      renderHandoff();
+    }
+    function renderHandoff() {
+      const p = state.battleTurn === 1 ? state.p1 : state.p2;
+      $("handoffName").textContent = p.name;
+      $("handoffHint").textContent = t().lookAway;
+      $("handoffSub").textContent = t().handoffSub(state.index + 1, state.deck.length);
+    }
+    function beginBattleTurn() {
+      state.battlePhase = "answer";
+      state.answered = false;
+      showScreen("screen-quiz");
+      renderQuestion(true);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        cancelAnimationFrame(state.timerId);
+        state.timerId = 0;
+      }
+    }
+    function startTimer() {
+      stopTimer();
+      if (!state.timed || state.mode === "solo") {
+        $("timerWrap").classList.remove("show", "low");
+        return;
+      }
+      if (state.answered) return;
+      $("timerWrap").classList.add("show");
+      $("timerWrap").classList.remove("low");
+      state.deadline = performance.now() + TIMER_SEC * 1000;
+      state.remainMs = TIMER_SEC * 1000;
+      const tick = (now) => {
+        if (state.answered) return;
+        const left = Math.max(0, state.deadline - now);
+        state.remainMs = left;
+        const frac = left / (TIMER_SEC * 1000);
+        $("timerBar").style.width = (frac * 100) + "%";
+        $("timerText").textContent = String(Math.ceil(left / 1000));
+        $("timerWrap").classList.toggle("low", left <= 3000);
+        if (left <= 0) {
+          stopTimer();
+          lockAnswer(-1, true);
+          return;
+        }
+        state.timerId = requestAnimationFrame(tick);
+      };
+      $("timerBar").style.width = "100%";
+      $("timerText").textContent = String(TIMER_SEC);
+      state.timerId = requestAnimationFrame(tick);
+    }
+
+    function pointsFor(ok, remainMs) {
+      if (!ok) return 0;
+      return BASE_PTS + Math.floor(remainMs / 100);
+    }
+
+    function currentQ() { return state.deck[state.index]; }
+
+    function renderQuestion(resetFeedback) {
+      const q = currentQ();
+      const n = state.deck.length;
+      const lang = state.lang;
+      const isBattle = state.mode === "battle";
+      const showTimer = state.timed && state.mode !== "solo" && !(isBattle && state.battlePhase === "reveal");
+
+      $("turnBanner").classList.toggle("show", isBattle);
+      if (isBattle) {
+        $("turnName").textContent = (state.battleTurn === 1 ? state.p1.name : state.p2.name);
+        $("battleScores").textContent = state.p1.points + " – " + state.p2.points;
+      }
+
+      const doneCount = isBattle && state.battlePhase === "reveal" ? state.index + 1 : state.index;
+      $("progressText").textContent = t().progress(Math.min(state.index + 1, n), n);
+      if (isBattle) $("liveScore").textContent = t().ptsLive(state.battleTurn === 1 ? state.p1.points : state.p2.points);
+      else $("liveScore").textContent = t().scoreLive(state.correct);
+      $("progressBar").style.width = ((isBattle && state.battlePhase === "reveal" ? state.index + 1 : state.index) / n * 100) + "%";
+      $("diffLabel").textContent = q.level === "medium" ? t().medium : t().beginner;
+      $("questionText").textContent = q.q[lang];
+
+      const box = $("choices");
+      box.innerHTML = "";
+      q.choices[lang].forEach((label, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice";
+        btn.innerHTML = "<span class=\"key\">" + KEYS[i] + "</span><span>" + escapeHtml(label) + "</span>";
+        btn.addEventListener("click", () => selectAnswer(i));
+        box.appendChild(btn);
+      });
+
+      $("timerWrap").classList.toggle("show", showTimer && (!state.answered || (isBattle && state.battlePhase === "answer")));
+      if (resetFeedback) {
+        const fb = $("feedback");
+        fb.classList.remove("show");
+        fb.hidden = true;
+        $("battleRecap").classList.remove("show");
+        $("battleRecap").innerHTML = "";
+        $("nextRow").classList.remove("show");
+        if (showTimer && !state.answered) startTimer();
+        else stopTimer();
+      } else if (state.answered || (isBattle && state.battlePhase === "reveal")) {
+        const buttons = [...$("choices").children];
+        buttons.forEach((btn) => { btn.disabled = true; });
+        if (isBattle && state.battlePhase === "reveal") {
+          paintChoices(buttons, state.p1.pick, state.p2.pick, q.answer);
+          fillBattleReveal(q);
+        } else {
+          const picked = Number($("feedback").dataset.picked);
+          paintChoices(buttons, picked, -1, q.answer);
+          fillSoloFeedback(q, picked === q.answer, $("feedback").dataset.timeout === "1");
+        }
+      } else if (showTimer) {
+        const frac = state.remainMs / (TIMER_SEC * 1000);
+        $("timerBar").style.width = (Math.max(0, frac) * 100) + "%";
+        $("timerText").textContent = String(Math.max(0, Math.ceil(state.remainMs / 1000)));
+      }
+    }
+
+    function paintChoices(buttons, pickA, pickB, correct) {
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === correct) btn.classList.add("correct");
+        else if (i === pickA || i === pickB) btn.classList.add("wrong");
+        else btn.classList.add("dim");
+        if ((i === pickA || i === pickB) && i !== correct) btn.classList.add("picked");
+      });
+    }
+
+    function fillSource(q) {
+      $("quote").textContent = t().sourcePrefix + q.sourceName[state.lang] + " — " + q.quote;
+      const links = $("sourceLinks");
+      links.innerHTML = "";
+      q.links.forEach((lnk) => {
+        const a = document.createElement("a");
+        a.href = lnk.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = lnk.label;
+        links.appendChild(a);
+      });
+    }
+
+    function fillSoloFeedback(q, ok, timeout) {
+      const verdict = $("verdict");
+      if (timeout && !ok) verdict.textContent = t().timedOut;
+      else verdict.textContent = ok ? t().correct : t().incorrect;
+      if (ok && state.timed) verdict.textContent += " · " + t().ptsEarned(pointsFor(true, Number($("feedback").dataset.remain || 0)));
+      verdict.className = "verdict " + (ok ? "ok" : "no");
+      $("battleRecap").classList.remove("show");
+      fillSource(q);
+      const fb = $("feedback");
+      fb.hidden = false;
+      fb.classList.add("show");
+      $("btnNext").textContent = state.index >= state.deck.length - 1 ? t().finish : t().next;
+      $("nextRow").classList.add("show");
+    }
+
+    function fillBattleReveal(q) {
+      const rec = $("battleRecap");
+      rec.innerHTML =
+        "<div class=\"row " + (state.p1.ok ? "ok" : "no") + "\">" + escapeHtml(t().recapLine(state.p1.name, state.p1.ok, state.p1.pts)) + "</div>" +
+        "<div class=\"row " + (state.p2.ok ? "ok" : "no") + "\">" + escapeHtml(t().recapLine(state.p2.name, state.p2.ok, state.p2.pts)) + "</div>";
+      rec.classList.add("show");
+      const bothWrong = !state.p1.ok && !state.p2.ok;
+      const bothRight = state.p1.ok && state.p2.ok;
+      const verdict = $("verdict");
+      if (bothRight) { verdict.textContent = t().correct; verdict.className = "verdict ok"; }
+      else if (bothWrong) { verdict.textContent = t().incorrect; verdict.className = "verdict no"; }
+      else { verdict.textContent = t().correct; verdict.className = "verdict ok"; }
+      fillSource(q);
+      const fb = $("feedback");
+      fb.hidden = false;
+      fb.classList.add("show");
+      $("btnNext").textContent = state.index >= state.deck.length - 1 ? t().finish : t().next;
+      $("nextRow").classList.add("show");
+      $("timerWrap").classList.remove("show");
+      $("battleScores").textContent = state.p1.points + " – " + state.p2.points;
+      $("progressBar").style.width = ((state.index + 1) / state.deck.length * 100) + "%";
+    }
+
+    function selectAnswer(i) {
+      if (state.answered) return;
+      if (state.mode === "battle" && state.battlePhase !== "answer") return;
+      lockAnswer(i, false);
+    }
+
+    function lockAnswer(pick, timeout) {
+      if (state.answered) return;
+      state.answered = true;
+      stopTimer();
+      const remain = timeout ? 0 : state.remainMs;
+      const q = currentQ();
+      const ok = pick === q.answer;
+      const pts = pointsFor(ok, remain);
+
+      if (state.mode === "battle") {
+        const p = state.battleTurn === 1 ? state.p1 : state.p2;
+        p.pick = pick;
+        p.ok = ok;
+        p.timeout = timeout;
+        p.pts = pts;
+        p.points += pts;
+        if (ok) p.correct += 1;
+        $("liveScore").textContent = t().ptsLive(p.points);
+        $("battleScores").textContent = state.p1.points + " – " + state.p2.points;
+        const buttons = [...$("choices").children];
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === pick) btn.classList.add("picked");
+          else btn.classList.add("dim");
+        });
+        if (state.battleTurn === 1) {
+          state.battleTurn = 2;
+          state.battlePhase = "handoff";
+          setTimeout(showHandoff, 280);
+        } else {
+          state.battlePhase = "reveal";
+          renderQuestion(false);
+        }
+        return;
+      }
+
+      if (ok) state.correct += 1;
+      $("feedback").dataset.picked = String(pick);
+      $("feedback").dataset.timeout = timeout ? "1" : "0";
+      $("feedback").dataset.remain = String(remain);
+      $("liveScore").textContent = t().scoreLive(state.correct);
+      $("progressBar").style.width = ((state.index + 1) / state.deck.length * 100) + "%";
+      paintChoices([...$("choices").children], pick, -1, q.answer);
+      fillSoloFeedback(q, ok, timeout);
+    }
+
+    function nextQuestion() {
+      if (state.mode === "battle") {
+        if (state.index >= state.deck.length - 1) {
+          showScreen("screen-result");
+          renderResult();
+          return;
+        }
+        state.index += 1;
+        state.p1.pick = -1; state.p2.pick = -1;
+        state.p1.pts = 0; state.p2.pts = 0;
+        state.p1.ok = false; state.p2.ok = false;
+        state.battleTurn = 1;
+        state.answered = false;
+        showHandoff();
+        return;
+      }
+      if (state.index >= state.deck.length - 1) {
+        if (state.mode === "challenge") {
+          try { history.replaceState(null, "", challengeURL(state.seed, state.correct, state.name)); } catch (e) {}
+        }
+        showScreen("screen-result");
+        renderResult();
+        return;
+      }
+      state.index += 1;
+      state.answered = false;
+      renderQuestion(true);
+    }
+
+    function clearConfetti() { $("confetti").innerHTML = ""; }
+    function burstConfetti() {
+      clearConfetti();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const layer = $("confetti");
+      const colors = ["#c6a04a", "#e4c878", "#145c45", "#0b3d30", "#fffaf0"];
+      for (let i = 0; i < 46; i++) {
+        const s = document.createElement("i");
+        s.style.left = (Math.random() * 100) + "%";
+        s.style.background = colors[i % colors.length];
+        s.style.animationDelay = (Math.random() * 0.35) + "s";
+        s.style.animationDuration = (1.5 + Math.random() * 1.6) + "s";
+        s.style.setProperty("--x", (Math.random() * 90 - 45) + "px");
+        s.style.width = (6 + Math.random() * 6) + "px";
+        s.style.height = (8 + Math.random() * 8) + "px";
+        layer.appendChild(s);
+      }
+    }
+
+    function renderResult() {
+      const n = state.deck.length;
+      const s = state.correct;
+      const battle = state.mode === "battle";
+      $("ringWrap").style.display = battle ? "none" : "block";
+      $("duelScores").classList.toggle("show", battle);
+      $("btnCopyLink").hidden = state.mode !== "challenge";
+      $("ctaForm").style.display = (state.mode === "solo" || state.mode === "daily") ? "inline-flex" : "none";
+      $("scoreValue").textContent = s;
+      $("scoreDenom").textContent = "/ " + n;
+      const circ = 2 * Math.PI * 52;
+      $("scoreRing").style.strokeDasharray = String(circ);
+      $("scoreRing").style.strokeDashoffset = String(circ * (1 - (n ? s / n : 0)));
+
+      clearConfetti();
+      if (battle) {
+        const a = state.p1, b = state.p2;
+        $("duelPts1").textContent = a.points;
+        $("duelPts2").textContent = b.points;
+        $("duelName1").textContent = a.name + " · " + a.correct + "/" + n;
+        $("duelName2").textContent = b.name + " · " + b.correct + "/" + n;
+        $("duelCard1").classList.toggle("win", a.points > b.points);
+        $("duelCard2").classList.toggle("win", b.points > a.points);
+        if (a.points === b.points) {
+          $("resultTitle").textContent = t().tieTitle;
+        } else {
+          $("resultTitle").textContent = t().winTitle(a.points > b.points ? a.name : b.name);
+          burstConfetti();
+        }
+        $("resultBlurb").textContent = t().winBlurb(a.name, a.points, a.correct, b.name, b.points, b.correct);
+        return;
+      }
+
+      if (state.mode === "daily") {
+        $("resultTitle").textContent = t().dailyDone;
+        $("resultBlurb").textContent = t().dailyBlurb(s, n);
+        if (s >= 4) burstConfetti();
+        return;
+      }
+      if (state.mode === "challenge") {
+        $("resultTitle").textContent = t().chYourScore + " · " + s + "/10";
+        $("resultBlurb").textContent = t().chBlurbSend;
+        if (s >= 8) burstConfetti();
+        return;
+      }
+      if (state.mode === "challengee") {
+        const theirs = state.challengeTarget;
+        const name = state.challengerName;
+        if (s > theirs) { $("resultTitle").textContent = t().chWin; burstConfetti(); }
+        else if (s < theirs) $("resultTitle").textContent = t().chLose;
+        else $("resultTitle").textContent = t().chTie;
+        $("resultBlurb").textContent = t().chCompare(s, name, theirs);
+        return;
+      }
+
+      let title, blurb;
+      const ratio = n ? s / n : 0;
+      if (ratio >= 0.9) { title = t().resultGood; blurb = t().blurbGood; burstConfetti(); }
+      else if (ratio >= 0.75) { title = t().resultOk; blurb = t().blurbOk; }
+      else if (ratio >= 0.5) { title = t().resultMid; blurb = t().blurbMid; }
+      else { title = t().resultLow; blurb = t().blurbLow; }
+      $("resultTitle").textContent = title;
+      $("resultBlurb").textContent = blurb;
+    }
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._id);
+      toast._id = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function shareText() {
+      const n = state.deck.length;
+      if (state.mode === "battle") {
+        const a = state.p1, b = state.p2;
+        if (a.points === b.points) return t().shareBattleTie(a.name, a.points, b.name, b.points);
+        const w = t().winTitle(a.points > b.points ? a.name : b.name);
+        return t().shareBattle(w, a.name, a.points, b.name, b.points);
+      }
+      if (state.mode === "challenge") return t().shareChallenge(state.name, state.correct);
+      if (state.mode === "challengee") return t().chCompare(state.correct, state.challengerName, state.challengeTarget);
+      return t().shareSolo(state.correct, n);
+    }
+
+    async function shareScore() {
+      const text = shareText();
+      const url = state.mode === "challenge" ? challengeURL(state.seed, state.correct, state.name) : undefined;
+      const payload = { title: t().brand, text: text };
+      if (url) payload.url = url;
+      if (navigator.share) {
+        try { await navigator.share(payload); return; }
+        catch (err) { if (err && err.name === "AbortError") return; }
+      }
+      try {
+        await navigator.clipboard.writeText(url ? text + " " + url : text);
+        toast(t().copied);
+      } catch (e) { toast(t().shareFailed); }
+    }
+
+    async function copyChallengeLink() {
+      const url = challengeURL(state.seed, state.correct, state.name);
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(t().linkCopied);
+      } catch (e) {
+        toast(url);
+      }
+    }
+
+    function retry() {
+      if (state.mode === "solo") startSolo();
+      else if (state.mode === "daily") startDaily();
+      else if (state.mode === "challenge") {
+        $("nameMe").value = state.name;
+        showScreen("screen-setup-challenge");
+      } else if (state.mode === "challengee") startChallengeAccept();
+      else if (state.mode === "battle") {
+        $("nameP1").value = state.p1.name;
+        $("nameP2").value = state.p2.name;
+        startBattle();
+      } else goHome();
+    }
+
+    $("btnKo").addEventListener("click", () => setLang("ko"));
+    $("btnEn").addEventListener("click", () => setLang("en"));
+    $("btnBrand").addEventListener("click", goHome);
+    $("btnSolo").addEventListener("click", startSolo);
+    $("btnDaily").addEventListener("click", startDaily);
+    $("btnBattle").addEventListener("click", () => showScreen("screen-setup-battle"));
+    $("btnChallenge").addEventListener("click", () => showScreen("screen-setup-challenge"));
+    $("btnBattleStart").addEventListener("click", startBattle);
+    $("btnBattleCancel").addEventListener("click", goHome);
+    $("btnChStart").addEventListener("click", startChallengeCreate);
+    $("btnChCancel").addEventListener("click", goHome);
+    $("btnChAccept").addEventListener("click", startChallengeAccept);
+    $("btnChDecline").addEventListener("click", () => {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      goHome();
+    });
+    $("btnHandoffGo").addEventListener("click", beginBattleTurn);
+    $("btnNext").addEventListener("click", nextQuestion);
+    $("btnRetry").addEventListener("click", retry);
+    $("btnHome").addEventListener("click", goHome);
+    $("btnShare").addEventListener("click", shareScore);
+    $("btnCopyLink").addEventListener("click", copyChallengeLink);
+    $("ctaForm").href = FORM_URL;
+    window.addEventListener("hashchange", () => {
+      if (parseChallengeHash(location.hash) && state.mode === "home") {
+        showScreen("screen-challenge-intro");
+        renderChallengeIntro();
+      }
+    });
+
+    window.IQ = {
+      state, QUESTIONS, seededDeck, todaySeed, challengeURL, parseChallengeHash,
+      startSolo, startDaily, startBattle, startChallengeCreate, startChallengeAccept, goHome
+    };
+
+    setLang(state.lang);
+    const landing = parseChallengeHash(location.hash);
+    if (landing) {
+      showScreen("screen-challenge-intro");
+      renderChallengeIntro();
+    }
+  </script>
+
+<script>
+  // Register the service worker when served over http(s); skipped for local file:// opens.
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
